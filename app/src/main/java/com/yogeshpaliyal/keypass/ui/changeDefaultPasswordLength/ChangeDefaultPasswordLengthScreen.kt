@@ -103,7 +103,7 @@ private fun ChangeDefaultPasswordLengthContent(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = "Current Length: ${state.length.toInt()}",
+                    text = "当前长度：${state.length.toInt()}",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold
                 )
@@ -127,7 +127,7 @@ enum class PasswordStrength(val label: String, val progress: Float) {
     WEAK("Weak", 0.25f),
     MEDIUM("Medium", 0.5f),
     STRONG("Strong", 0.75f),
-    VERY_STRONG("Very Strong", 1f)
+    VERY_STRONG("非常强", 1f)
 }
 
 
@@ -161,7 +161,7 @@ private fun PasswordStrengthIndicator(strength: PasswordStrength) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Password Strength",
+                text = "密码强度",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface
             )
@@ -208,7 +208,7 @@ private fun FloatingActionButton(
     ) {
         Icon(
             painter = rememberVectorPainter(image = Icons.Rounded.Done),
-            contentDescription = "Save Changes",
+            contentDescription = "保存更改",
             tint = MaterialTheme.colorScheme.onPrimaryContainer
         )
     }

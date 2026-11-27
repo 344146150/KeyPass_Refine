@@ -146,7 +146,7 @@ fun Account(
             ) {
                 Icon(
                     painter = rememberVectorPainter(image = Icons.TwoTone.ContentCopy),
-                    contentDescription = "Copy To Clipboard"
+                    contentDescription = "复制到剪贴板"
                 )
             }
         }

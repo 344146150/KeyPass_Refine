@@ -138,12 +138,12 @@ private fun PasswordTextField(
             ) {
                 Icon(
                     imageVector = Icons.Default.ContentCopy,
-                    contentDescription = "Copy password"
+                    contentDescription = "复制密码"
                 )
             }
         },
         label = {
-            Text(text = "Password")
+            Text(text = "密码")
         }
     )
 }
@@ -154,7 +154,7 @@ private fun UppercaseAlphabetInput(
     onUppercaseCheckedChange: (Boolean) -> Unit
 ) {
     CheckboxWithLabel(
-        label = "Uppercase Alphabets",
+        label = "大写字母",
         checked = includeUppercaseLetters,
         onCheckedChange = onUppercaseCheckedChange
     )
@@ -166,7 +166,7 @@ private fun LowercaseAlphabetInput(
     onLowercaseCheckedChange: (Boolean) -> Unit
 ) {
     CheckboxWithLabel(
-        label = "Lowercase Alphabets",
+        label = "小写字母",
         checked = includeLowercaseLetters,
         onCheckedChange = onLowercaseCheckedChange
     )
@@ -210,7 +210,7 @@ private fun SymbolInput(
                     )
                 ) {
                     Text(
-                        text = "All",
+                        text = "全部",
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                     )
                 }
@@ -241,18 +241,18 @@ private fun BlankSpaceInput(
     onBlankSpacesCheckedChange: (Boolean) -> Unit
 ) {
     CheckboxWithLabel(
-        label = "Blank Spaces",
+        label = "空格",
         checked = includeBlankSpaces,
         onCheckedChange = onBlankSpacesCheckedChange
     )
 }
 
 @Preview(
-    name = "Night Mode",
+    name = "夜间模式",
     uiMode = Configuration.UI_MODE_NIGHT_YES
 )
 @Preview(
-    name = "Day Mode",
+    name = "日间模式",
     uiMode = Configuration.UI_MODE_NIGHT_NO
 )
 @Composable

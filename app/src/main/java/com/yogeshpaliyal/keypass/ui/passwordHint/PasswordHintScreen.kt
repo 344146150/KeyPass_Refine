@@ -96,11 +96,11 @@ fun PasswordHintScreen() {
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.HelpOutline,
-                                contentDescription = "Help",
+                                contentDescription = "帮助",
                                 tint = MaterialTheme.colorScheme.primary
                             )
                             Text(
-                                text = "What makes a good hint?",
+                                text = "什么样的提示语更安全？",
                                 style = MaterialTheme.typography.labelLarge,
                                 color = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.padding(start = 4.dp)
@@ -126,9 +126,9 @@ fun PasswordHintScreen() {
                         ) {
                             Text(
                                 text = if (userSettings.passwordHint != null) 
-                                    "You currently have a password hint set" 
+                                    "你已设置了密码提示语" 
                                 else 
-                                    "You don't have a password hint yet",
+                                    "你还没有设置密码提示语",
                                 style = MaterialTheme.typography.bodyMedium,
                                 modifier = Modifier.padding(12.dp),
                                 color = if (userSettings.passwordHint != null) 
@@ -180,11 +180,11 @@ fun PasswordHintScreen() {
         if (showRemoveDialog) {
             AlertDialog(
                 onDismissRequest = { showRemoveDialog = false },
-                title = { Text("Remove Password Hint") },
+                title = { Text("移除密码提示语") },
                 text = { 
                     Text(
-                        "Are you sure you want to remove your password hint? " +
-                        "If you forget your password, you won't have a hint to help you remember it."
+                        "确定要移除密码提示语吗？" +
+                        "移除后，如果忘记密码，将没有提示语帮你回忆。"
                     ) 
                 },
                 confirmButton = {
@@ -196,12 +196,12 @@ fun PasswordHintScreen() {
                             }
                         }
                     ) {
-                        Text("Remove")
+                        Text("移除")
                     }
                 },
                 dismissButton = {
                     TextButton(onClick = { showRemoveDialog = false }) {
-                        Text("Cancel")
+                        Text("取消")
                     }
                 }
             )
@@ -211,7 +211,7 @@ fun PasswordHintScreen() {
         if (showInfoDialog) {
             AlertDialog(
                 onDismissRequest = { showInfoDialog = false },
-                title = { Text("Password Hint Tips") },
+                title = { Text("密码提示语建议") },
                 text = { 
                     Column {
                         Text(
@@ -233,14 +233,14 @@ fun PasswordHintScreen() {
                             modifier = Modifier.padding(bottom = 8.dp)
                         )
                         
-                        Text("• \"First pet + year\"")
-                        Text("• \"Favorite movie character\"")
-                        Text("• \"Library book title\"")
+                        Text("• “第一只宠物 + 年份”")
+                        Text("• “最喜欢的电影角色”")
+                        Text("• “常借的那本书名”")
                     }
                 },
                 confirmButton = {
                     Button(onClick = { showInfoDialog = false }) {
-                        Text("Got it")
+                        Text("知道了")
                     }
                 }
             )

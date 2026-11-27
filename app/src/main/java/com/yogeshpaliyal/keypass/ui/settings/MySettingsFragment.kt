@@ -291,8 +291,8 @@ fun MySettingCompose() {
       value = searchQuery,
       onValueChange = { searchQuery = it },
       modifier = Modifier.fillMaxWidth().padding(16.dp),
-      placeholder = { Text(text = "Search settings...") },
-      leadingIcon = { Icon(Icons.Filled.Search, contentDescription = "Search") },
+      placeholder = { Text(text = "搜索设置...") },
+      leadingIcon = { Icon(Icons.Filled.Search, contentDescription = "搜索") },
       singleLine = true,
       shape = MaterialTheme.shapes.medium
     )
@@ -455,7 +455,7 @@ fun MySettingCompose() {
       colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
       Text(
-        text = "App Version ${BuildConfig.VERSION_NAME}",
+        text = "应用版本 ${BuildConfig.VERSION_NAME}",
         style = MaterialTheme.typography.bodyMedium,
         textAlign = TextAlign.Center,
         modifier = Modifier.fillMaxWidth().padding(16.dp)

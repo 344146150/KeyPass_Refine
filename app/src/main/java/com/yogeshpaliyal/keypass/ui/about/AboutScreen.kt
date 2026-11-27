@@ -119,7 +119,7 @@ private fun MainContent() {
                 ) {
                     Image(
                         painter = painterResource(id = R.mipmap.ic_launcher_foreground),
-                        contentDescription = "App Icon",
+                        contentDescription = "应用图标",
                         modifier = Modifier.fillMaxSize()
                     )
                 }

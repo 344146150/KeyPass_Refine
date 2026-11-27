@@ -148,7 +148,7 @@ fun AccountDetailPage(
                     AlertDialog(
                         onDismissRequest = { showDialog.value = false },
                         title = {
-                            Text("QR Code")
+                            Text("二维码")
                         },
                         text = {
                             Box(
@@ -168,12 +168,12 @@ fun AccountDetailPage(
                             Button(onClick = {
                                 download.value = true
                             }) {
-                                Text("Download QR Code")
+                                Text("下载二维码")
                             }
                         },
                         confirmButton = {
                             Button(onClick = { showDialog.value = false }) {
-                                Text("Close")
+                                Text("关闭")
                             }
                         }
                     )
@@ -210,6 +210,6 @@ fun saveQRCodeImage(imageBitmap: ImageBitmap, displayName: String) {
         Toast.makeText(context, "QR code saved to gallery", Toast.LENGTH_SHORT).show()
     } catch (e: Exception) {
         e.printStackTrace()
-        Toast.makeText(context, "Error occurred while downloading QR code", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, "下载二维码时出错", Toast.LENGTH_SHORT).show()
     }
 }

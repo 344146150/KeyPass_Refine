@@ -11,7 +11,7 @@ fun PasswordLengthInput(
     length: Float,
     onPasswordLengthChange: (Float) -> Unit
 ) {
-    Text(text = "Password Length: ${length.toInt()}")
+    Text(text = "密码长度：${length.toInt()}")
 
     Slider(
         value = length,

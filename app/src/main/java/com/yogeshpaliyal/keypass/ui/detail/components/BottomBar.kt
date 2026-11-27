@@ -46,7 +46,7 @@ fun BottomBar(
             IconButton(onClick = backPressed) {
                 Icon(
                     painter = rememberVectorPainter(image = Icons.Rounded.ArrowBackIosNew),
-                    contentDescription = "Go Back",
+                    contentDescription = "返回",
                     tint = MaterialTheme.colorScheme.onSurface
                 )
             }
@@ -59,7 +59,7 @@ fun BottomBar(
             ) {
                 Icon(
                     painter = rememberVectorPainter(image = Icons.Default.Password),
-                    contentDescription = "Open Password Configuration",
+                    contentDescription = "打开密码配置",
                     tint = MaterialTheme.colorScheme.onSurface
                 )
             }
@@ -71,7 +71,7 @@ fun BottomBar(
                 ) {
                     Icon(
                         painter = rememberVectorPainter(image = Icons.Rounded.Delete),
-                        contentDescription = "Delete",
+                        contentDescription = "删除",
                         tint = MaterialTheme.colorScheme.onSurface
                     )
                 }
@@ -81,7 +81,7 @@ fun BottomBar(
                 ) {
                     Icon(
                         painter = rememberVectorPainter(image = Icons.Default.QrCode),
-                        contentDescription = "Export as QR Code",
+                        contentDescription = "导出为二维码",
                         tint = MaterialTheme.colorScheme.onSurface
                     )
                 }
@@ -103,7 +103,7 @@ fun FABAddAccount(onSaveClicked: () -> Unit) {
     FloatingActionButton(modifier = Modifier.testTag("save"), onClick = onSaveClicked) {
         Icon(
             painter = rememberVectorPainter(image = Icons.Rounded.Done),
-            contentDescription = "Save Changes"
+            contentDescription = "保存更改"
         )
     }
 }

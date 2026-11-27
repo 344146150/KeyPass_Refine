@@ -55,7 +55,7 @@ fun KeyPassBottomBar(viewModel: BottomNavViewModel) {
         }) {
             Icon(
                 painter = rememberVectorPainter(image = Icons.Outlined.Home),
-                contentDescription = "Home",
+                contentDescription = "主页",
                 tint = MaterialTheme.colorScheme.onSurface
             )
         }
@@ -65,7 +65,7 @@ fun KeyPassBottomBar(viewModel: BottomNavViewModel) {
         }) {
             Icon(
                 painter = rememberVectorPainter(image = Icons.Outlined.VpnKey),
-                contentDescription = "Generate Password",
+                contentDescription = "生成密码",
                 tint = MaterialTheme.colorScheme.onSurface
             )
         }
@@ -90,7 +90,7 @@ fun KeyPassBottomBar(viewModel: BottomNavViewModel) {
         }) {
             Icon(
                 painter = rememberVectorPainter(image = Icons.Outlined.Settings),
-                contentDescription = "Settings",
+                contentDescription = "设置",
                 tint = MaterialTheme.colorScheme.onSurface
             )
         }
@@ -100,7 +100,7 @@ fun KeyPassBottomBar(viewModel: BottomNavViewModel) {
             }) {
                 Icon(
                     painter = rememberVectorPainter(image = Icons.Rounded.Add),
-                    contentDescription = "Add"
+                    contentDescription = "添加"
                 )
             }
         })

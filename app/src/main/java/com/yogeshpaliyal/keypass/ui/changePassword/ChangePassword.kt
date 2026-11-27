@@ -95,7 +95,7 @@ fun ChangePassword(state: ChangeAppPasswordState) {
                 state.newPassword.password.length < 8 -> 0.25f to "Weak"
                 state.newPassword.password.length < 12 -> 0.5f to "Medium"
                 state.newPassword.password.length < 16 -> 0.75f to "Strong"
-                else -> 1f to "Very Strong"
+                else -> 1f to "非常强"
             }
         }
     }
@@ -124,7 +124,7 @@ fun ChangePassword(state: ChangeAppPasswordState) {
             ) {
                 Image(
                     painter = painterResource(R.drawable.ic_undraw_unlock_24mb),
-                    contentDescription = "Change Password Illustration",
+                    contentDescription = "修改密码插图",
                     modifier = Modifier
                         .size(160.dp)
                         .padding(vertical = 8.dp)
@@ -156,7 +156,7 @@ fun ChangePassword(state: ChangeAppPasswordState) {
                             modifier = Modifier.padding(16.dp)
                         ) {
                             Text(
-                                text = "Password Tips",
+                                text = "密码建议",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
@@ -189,7 +189,7 @@ fun ChangePassword(state: ChangeAppPasswordState) {
                     ) {
                         // Old password
                         Text(
-                            text = "Current Password",
+                            text = "当前密码",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Medium
                         )
@@ -220,7 +220,7 @@ fun ChangePassword(state: ChangeAppPasswordState) {
                         
                         // New password section
                         Text(
-                            text = "New Password",
+                            text = "新密码",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Medium
                         )
@@ -259,7 +259,7 @@ fun ChangePassword(state: ChangeAppPasswordState) {
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
                                     Text(
-                                        text = "Password Strength:", 
+                                        text = "密码强度：",
                                         style = MaterialTheme.typography.bodySmall
                                     )
                                     Text(
@@ -327,7 +327,7 @@ fun ChangePassword(state: ChangeAppPasswordState) {
                                                     Icons.Filled.CheckCircleOutline
                                                   else
                                                     Icons.Filled.ErrorOutline,
-                                    contentDescription = "Password match status",
+                                    contentDescription = "密码匹配状态",
                                     tint = if (state.newPassword.password == state.confirmPassword.password) 
                                             MaterialTheme.colorScheme.primary 
                                           else
@@ -336,9 +336,9 @@ fun ChangePassword(state: ChangeAppPasswordState) {
                                 )
                                 Text(
                                     text = if (state.newPassword.password == state.confirmPassword.password) 
-                                            "Passwords match" 
+                                            "两次输入的密码一致" 
                                           else 
-                                            "Passwords don't match",
+                                            "两次输入的密码不一致",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = if (state.newPassword.password == state.confirmPassword.password) 
                                             MaterialTheme.colorScheme.primary 

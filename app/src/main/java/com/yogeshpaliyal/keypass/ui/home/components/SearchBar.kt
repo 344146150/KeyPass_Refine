@@ -34,7 +34,7 @@ fun SearchBar(
             .padding(16.dp),
         value = keyword ?: "",
         placeholder = {
-            Text(text = "Search Account")
+            Text(text = "搜索账号")
         },
         onValueChange = { newValue ->
             updateKeyword(newValue)

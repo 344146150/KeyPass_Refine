@@ -169,7 +169,7 @@ fun BackupImporter(state: BackupImporterState, mViewModel: DashboardViewModel = 
                                 )
                             ) {
                                 Text(
-                                    text = "Select a backup format below to import your credentials",
+                                    text = "在下方选择备份格式以导入你的凭据",
                                     style = MaterialTheme.typography.bodyMedium,
                                     modifier = Modifier.padding(16.dp),
                                     color = MaterialTheme.colorScheme.onSecondaryContainer
@@ -249,7 +249,7 @@ private fun ImportOptionCard(option: ImportOption, onClick: () -> Unit) {
 
             Icon(
                 imageVector = Icons.Filled.FileUpload,
-                contentDescription = "Import",
+                contentDescription = "导入",
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(24.dp)
             )

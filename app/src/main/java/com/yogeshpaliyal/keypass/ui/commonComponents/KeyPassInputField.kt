@@ -52,7 +52,7 @@ fun KeyPassInputField(
                         ) {
                             Icon(
                                 painter = rememberVectorPainter(image = Icons.Rounded.ContentCopy),
-                                contentDescription = "Copy To Clipboard"
+                                contentDescription = "复制到剪贴板"
                             )
                         }
                     }

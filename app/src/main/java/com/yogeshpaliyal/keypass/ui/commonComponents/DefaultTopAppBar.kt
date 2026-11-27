@@ -52,7 +52,7 @@ fun DefaultTopAppBar(
             }) {
                 Icon(
                     painter = rememberVectorPainter(image = Icons.Rounded.ArrowBackIosNew),
-                    contentDescription = "Go Back",
+                    contentDescription = "返回",
                     tint = MaterialTheme.colorScheme.onSurface
                 )
             }
