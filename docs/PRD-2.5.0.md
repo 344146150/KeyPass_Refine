@@ -183,3 +183,40 @@
 - 不改指纹弹窗外观（系统组件）
 - 不接真实更新服务器（见 Q3）
 - 不动 `ic_launcher` 图标资源
+
+---
+
+## 6. 执行结果（2026-11-29）
+
+| 项 | 状态 | 落地位置 |
+|---|---|---|
+| 应用名「饺子馅儿」 | 完成 | `app/src/{debug,release,pro}/res/values/strings.xml` |
+| 桌面图标（手绘猫） | 完成 | 5 个密度 × 3 类 webp + adaptive xml，背景色 `#FCE4CB`；移除 monochrome |
+| 库名解耦 `dumplings*` | 完成 | `AppModule.resolveDbName()` + `migrateLegacyDbFiles()`（含 -wal/-shm/-journal，跨变体兜底） |
+| 6 位数字 PIN 键盘 | 完成 | `ui/style/PinKeypad.kt`（`PIN_LENGTH`、`PinDots`、`PinKeypad`） |
+| 锁屏 / 建锁 / 迁移 | 完成 | `ui/auth/AuthScreen.kt` |
+| 指纹优先 + 5 次降级 | 完成 | `ui/auth/components/BiometricPrompt.kt`（`failLimit`、主动 cancel） |
+| 改密码改三步 PIN | 完成 | `ui/changePassword/ChangePassword.kt` |
+| 删附注栏 | 完成 | `AccountDetailPage.kt`（字段 `notes` 保留） |
+| 首卡与搜索框 14dp | 完成 | `AccountsList.kt` contentPadding top |
+| 胶囊加深 | 完成 | `GlassStyle.kt` ChipFill 0x2E→0x4A |
+| 反馈邮箱 | 完成 | `MySettingsFragment.kt` → silvaronsun@gmail.com |
+| 删「分享」 | 完成 | 设置项 + `IntentNavigation.ShareApp` + 中间件分支 |
+| 删「关于我们」+ 自动更新 | 完成 | 删 `ui/about/`、`AboutState`；新增 `UpdateChecker.kt`、`PreferenceType.AUTO_UPDATE` |
+| 版本 2.5.0 / 2500 | 完成 | `app/build.gradle.kts` |
+| push | 完成 | `0844613` + `dc8a338` → origin/master |
+
+### 与原 PRD 的偏差
+
+1. **一次提交而不是两次**：互联模块与 2.5.0 修改落在同一批文件（`AccountDetailPage`、strings、DbDao、build.gradle），无法干净拆分，合并为 `0844613`，回滚基线仍是 `1719f9b`。
+2. **debug 包显示名不带后缀**：原计划「饺子馅儿（调试）」，按需求统一为「饺子馅儿」。
+3. **新增 INTERNET 权限**：更新检查需要；除此之外应用不发起网络请求。
+4. **旧密码迁移改为「先按变体、再兜底」**：只按当前变体找旧库，换变体安装会读空库。
+
+### 未验证
+
+emulator-5554 全程 offline，本轮只做到编译 + 打包 + APK 元数据校验。以下需要真机确认：
+- 液体玻璃按键的实际观感与触感
+- 旧库文件迁移是否成功（升级后账户数是否一致）
+- 指纹 5 次失败降级的实际行为
+- 猫图标在各 launcher 下的裁切
