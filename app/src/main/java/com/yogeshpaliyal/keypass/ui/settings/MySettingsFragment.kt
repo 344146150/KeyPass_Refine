@@ -25,7 +25,7 @@ import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.material.icons.rounded.LockReset
 import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Password
-import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.Card
@@ -49,6 +49,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import com.yogeshpaliyal.common.data.UserSettings
 import com.yogeshpaliyal.common.utils.email
 import com.yogeshpaliyal.common.utils.enableAutoFillService
 import com.yogeshpaliyal.common.utils.isAutoFillServiceEnabled
@@ -67,11 +68,10 @@ import com.yogeshpaliyal.keypass.ui.style.IcostSettingsColors
 import com.yogeshpaliyal.keypass.ui.style.IcostChevron
 import com.yogeshpaliyal.keypass.ui.style.IcostSwitch
 import com.yogeshpaliyal.keypass.ui.redux.actions.Action
-import com.yogeshpaliyal.keypass.ui.redux.actions.IntentNavigation
 import com.yogeshpaliyal.keypass.ui.redux.actions.NavigationAction
 import com.yogeshpaliyal.keypass.ui.redux.actions.ToastAction
+import com.yogeshpaliyal.keypass.ui.redux.actions.ToastActionStr
 import com.yogeshpaliyal.keypass.ui.redux.actions.UpdateDialogAction
-import com.yogeshpaliyal.keypass.ui.redux.states.AboutState
 import com.yogeshpaliyal.keypass.ui.redux.states.BackupImporterState
 import com.yogeshpaliyal.keypass.ui.redux.states.BackupScreenState
 import com.yogeshpaliyal.keypass.ui.redux.states.ChangeAppHintState
@@ -79,6 +79,9 @@ import com.yogeshpaliyal.keypass.ui.redux.states.ChangeAppPasswordState
 import com.yogeshpaliyal.keypass.ui.redux.states.ChangeDefaultPasswordLengthState
 import com.yogeshpaliyal.keypass.ui.redux.states.ValidateKeyPhrase
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import org.reduxkotlin.compose.rememberTypedDispatcher
 
 /**
@@ -103,7 +106,7 @@ data class SettingsPreference(
 )
 
 enum class PreferenceType {
-    NORMAL, AUTO_FILL, BIOMETRIC, AUTO_LOCK, AUTO_DISABLE_BIOMETRIC
+    NORMAL, AUTO_FILL, BIOMETRIC, AUTO_LOCK, AUTO_DISABLE_BIOMETRIC, AUTO_UPDATE
 }
 
 @Composable
@@ -239,21 +242,13 @@ fun MySettingCompose() {
         titleRes = R.string.send_feedback,
         summaryRes = R.string.send_feedback_desc,
         iconRes = Icons.Rounded.Feedback,
-        onClick = { context.email(context.getString(R.string.feedback_to_keypass), "yogeshpaliyal.foss@gmail.com") }
+        onClick = { context.email(context.getString(R.string.feedback_to_keypass), "silvaronsun@gmail.com") }
       ),
       SettingsPreference(
-        type = PreferenceType.NORMAL,
-        titleRes = R.string.share,
-        summaryRes = R.string.share_desc,
-        iconRes = Icons.Rounded.Share,
-        onClick = { dispatchAction(IntentNavigation.ShareApp) }
-      ),
-      SettingsPreference(
-        type = PreferenceType.NORMAL,
-        titleRes = R.string.about_us,
-        summaryRes = R.string.about_us,
-        iconRes = Icons.Outlined.Info,
-        onClick = { dispatchAction(NavigationAction(AboutState())) }
+        type = PreferenceType.AUTO_UPDATE,
+        titleRes = R.string.auto_update,
+        summaryStr = updateSummary(context, userSettings),
+        iconRes = Icons.Rounded.SystemUpdate
       )
     )
   )
@@ -326,12 +321,11 @@ fun MySettingCompose() {
         preference.type == PreferenceType.AUTO_DISABLE_BIOMETRIC -> IcostSettingsColors.IconGreen
       preference.type == PreferenceType.AUTO_LOCK -> IcostSettingsColors.IconOrange
       preference.type == PreferenceType.AUTO_FILL -> IcostSettingsColors.IconBlue
+      preference.type == PreferenceType.AUTO_UPDATE -> IcostSettingsColors.IconGreen
       preference.titleRes == R.string.change_app_password ||
-        preference.titleRes == R.string.app_password_hint ||
-        preference.titleRes == R.string.about_us -> IcostSettingsColors.IconPurple
+        preference.titleRes == R.string.app_password_hint -> IcostSettingsColors.IconPurple
       preference.titleRes == R.string.change_password_length -> IcostSettingsColors.IconOrange
-      preference.titleRes == R.string.validate_keyphrase ||
-        preference.titleRes == R.string.share -> IcostSettingsColors.IconGreen
+      preference.titleRes == R.string.validate_keyphrase -> IcostSettingsColors.IconGreen
       else -> IcostSettingsColors.IconBlue
     }
 
@@ -448,6 +442,52 @@ fun MySettingCompose() {
           )
         }
       }
+      PreferenceType.AUTO_UPDATE -> {
+        IcostSettingsCapsule(
+          iconTint = tint,
+          icon = iconVector,
+          iconPainter = iconPainter,
+          title = title,
+          summary = summary,
+          trailing = {
+            IcostSwitch(
+              checked = userSettings.autoUpdateEnabled,
+              onCheckedChange = {
+                coroutineScope.launch {
+                  context.setUserSettings(
+                    userSettings.copy(autoUpdateEnabled = !userSettings.autoUpdateEnabled)
+                  )
+                }
+              }
+            )
+          },
+          onClick = {
+            coroutineScope.launch {
+              val result = checkForUpdate()
+              when (result) {
+                is UpdateResult.NoSource -> dispatchAction(
+                  ToastAction(R.string.auto_update_no_source)
+                )
+                is UpdateResult.UpToDate -> dispatchAction(
+                  ToastAction(R.string.auto_update_up_to_date)
+                )
+                is UpdateResult.NewVersion -> dispatchAction(
+                  ToastActionStr("发现新版本 ${result.versionName}")
+                )
+                is UpdateResult.Failed -> dispatchAction(
+                  ToastActionStr("检查失败：${result.message}")
+                )
+              }
+              // 只有真的问到结果才记时间，失败和未配置都不算"检查过"
+              if (result is UpdateResult.UpToDate || result is UpdateResult.NewVersion) {
+                context.setUserSettings(
+                  userSettings.copy(lastUpdateCheckTime = System.currentTimeMillis())
+                )
+              }
+            }
+          }
+        )
+      }
     }
   }
 
@@ -511,3 +551,18 @@ fun MySettingCompose() {
 
 // The existing helper functions (AutoFillPreferenceItem, BiometricsOption, AutoLockPreferenceItem, AutoDisableBiometric)
 // are no longer needed as their functionality has been integrated into the main composable
+
+/**
+ * 自动更新那一行的副标题。
+ *
+ * 没配更新源就直说"未配置更新源"，不冒充"已是最新版本"。
+ */
+private fun updateSummary(context: Context, userSettings: UserSettings): String {
+    if (BuildConfig.UPDATE_CHECK_URL.isBlank()) {
+        return context.getString(R.string.auto_update_no_source)
+    }
+    val lastCheck = userSettings.lastUpdateCheckTime
+        ?: return context.getString(R.string.auto_update_never)
+    val formatter = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
+    return context.getString(R.string.auto_update_checked, formatter.format(Date(lastCheck)))
+}

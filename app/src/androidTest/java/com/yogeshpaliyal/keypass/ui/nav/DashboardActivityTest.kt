@@ -39,7 +39,6 @@ class DashboardActivityTest {
         accountModel.password = "1234567890"
         accountModel.tags = "social"
         accountModel.site = "https://yogeshpaliyal.com"
-        accountModel.notes = "Testing Notes"
         return accountModel
     }
 
@@ -67,8 +66,6 @@ class DashboardActivityTest {
 
         activityScenarioRule.onNodeWithTag("website").performTextInput(accountModel.site ?: "")
 
-        activityScenarioRule.onNodeWithTag("notes").performTextInput(accountModel.notes ?: "")
-
         activityScenarioRule.onNodeWithTag("save").performClick()
 
         // is showing in listing
@@ -91,7 +88,6 @@ class DashboardActivityTest {
 
         activityScenarioRule.onNodeWithTag("website").assertTextEquals(accountModel.site ?: "")
 
-        activityScenarioRule.onNodeWithTag("notes").assertTextEquals(accountModel.notes ?: "")
     }
 
     private fun deleteAccount(accountModel: AccountModel) {

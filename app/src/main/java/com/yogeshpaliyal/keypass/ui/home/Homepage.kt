@@ -1,44 +1,27 @@
 package com.yogeshpaliyal.keypass.ui.home
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.yogeshpaliyal.keypass.ui.home.components.AccountsList
 import com.yogeshpaliyal.keypass.ui.home.components.SearchBar
-import com.yogeshpaliyal.keypass.ui.generate.ui.GeneratePasswordContent
-import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.yogeshpaliyal.keypass.ui.generate.GeneratePasswordViewModel
-import com.yogeshpaliyal.keypass.ui.generate.ui.utils.copyTextToClipboard
 import com.yogeshpaliyal.keypass.ui.nav.LocalUserSettings
 import com.yogeshpaliyal.keypass.ui.redux.KeyPassRedux
 import com.yogeshpaliyal.keypass.ui.redux.actions.Action
@@ -48,6 +31,7 @@ import com.yogeshpaliyal.keypass.ui.redux.actions.UpdateDialogAction
 import com.yogeshpaliyal.keypass.ui.redux.actions.UpdateViewModalAction
 import com.yogeshpaliyal.keypass.ui.redux.states.HomeState
 import com.yogeshpaliyal.keypass.ui.redux.states.ValidateKeyPhrase
+import com.yogeshpaliyal.keypass.ui.style.GlassChip
 import com.yogeshpaliyal.keypass.ui.style.IcostColors
 import org.reduxkotlin.compose.rememberTypedDispatcher
 import java.util.concurrent.TimeUnit
@@ -62,8 +46,7 @@ import java.util.concurrent.TimeUnit
 @Composable()
 fun Homepage(
     mViewModel: DashboardViewModel = viewModel(),
-    homeState: HomeState,
-    showGeneratePasswordPanel: Boolean = false
+    homeState: HomeState
 ) {
     val tag = homeState.tag
     val keyword = homeState.keyword
@@ -71,7 +54,6 @@ fun Homepage(
     val sortAscendingOrder = homeState.sortAscending
 
     val userSettings = LocalUserSettings.current
-    val context = LocalContext.current
 
     val listOfAccountsLiveData by mViewModel.mediator.observeAsState()
 
@@ -105,77 +87,33 @@ fun Homepage(
             .background(IcostColors.PageBackground)
             .windowInsetsPadding(WindowInsets.statusBars)
     ) {
-        AnimatedVisibility(
-            visible = showGeneratePasswordPanel,
-            enter = expandVertically(
-                animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
-            ) + fadeIn(),
-            exit = shrinkVertically(
-                animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
-            ) + fadeOut()
-        ) {
-            val generatorViewModel: GeneratePasswordViewModel = hiltViewModel()
-            val generatorState by generatorViewModel.viewState.collectAsStateWithLifecycle()
-
-            LaunchedEffect(Unit) {
-                generatorViewModel.retrieveSavedPasswordConfig(context)
-            }
-
-            GeneratePasswordContent(
-                viewState = generatorState,
-                onCopyPasswordClick = {
-                    generatorState.password.let { value ->
-                        copyTextToClipboard(
-                            context = context,
-                            text = value,
-                            label = "random_password"
-                        )
-                    }
-                },
-                onGeneratePasswordClick = generatorViewModel::generatePassword,
-                onPasswordLengthChange = generatorViewModel::onPasswordLengthSliderChange,
-                onUppercaseCheckedChange = generatorViewModel::onUppercaseCheckedChange,
-                onLowercaseCheckedChange = generatorViewModel::onLowercaseCheckedChange,
-                onNumbersCheckedChange = generatorViewModel::onNumbersCheckedChange,
-                onSymbolsCheckedChange = generatorViewModel::onSymbolsCheckedChange,
-                selectSymbolForPassword = generatorViewModel::selectSymbolForPassword,
-                onBlankSpacesCheckedChange = generatorViewModel::onBlankSpacesCheckedChange
-            )
-        }
-
         SearchBar(keyword, {
             dispatchAction(StateUpdateAction(homeState.copy(keyword = it)))
         }) { field, order ->
             dispatchAction(
-
                 StateUpdateAction(
                     homeState.copy(
                         sortField = field.value,
                         sortAscending = order == SortingOrder.Ascending
                     )
                 )
-
             )
         }
 
         AnimatedVisibility(tag != null) {
             LazyRow(
-                modifier = Modifier.padding(vertical = 8.dp),
+                modifier = Modifier.padding(top = 14.dp, bottom = 8.dp),
                 contentPadding = PaddingValues(horizontal = 16.dp),
                 content = {
                     item {
-                        AssistChip(onClick = { }, label = {
-                            Text(text = tag ?: "")
-                        }, trailingIcon = {
-                                IconButton(onClick = {
-                                    dispatchAction(NavigationAction(HomeState(), true))
-                                }) {
-                                    Icon(
-                                        painter = rememberVectorPainter(image = Icons.Rounded.Close),
-                                        contentDescription = ""
-                                    )
-                                }
-                            })
+                        // 与编辑页同一套灰调胶囊
+                        GlassChip(
+                            text = tag ?: "",
+                            icon = Icons.Rounded.Close,
+                            onClick = {
+                                dispatchAction(NavigationAction(HomeState(), true))
+                            }
+                        )
                     }
                 }
             )

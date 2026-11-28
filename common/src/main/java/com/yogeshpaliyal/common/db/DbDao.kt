@@ -31,6 +31,14 @@ interface DbDao {
     @Query("SELECT * FROM account ORDER BY title ASC")
     suspend fun getAllAccountsList(): List<AccountModel>
 
+    /** 已关联第三方平台的账户，供「互联」页分组展示 */
+    @Query("SELECT * FROM account WHERE provider IS NOT NULL AND provider <> '' ORDER BY title ASC")
+    fun getLinkedAccounts(): LiveData<List<AccountModel>>
+
+    /** 某个平台下的全部账户（双向链接：平台 → 账户 / 账户 → 平台） */
+    @Query("SELECT * FROM account WHERE provider = :provider ORDER BY title ASC")
+    suspend fun getAccountsByProvider(provider: String): List<AccountModel>
+
     @Query("SELECT * FROM account WHERE site = :packageName ORDER BY title ASC")
     suspend fun getAllAccountsListByPackageName(packageName: String): List<AccountModel>
 
@@ -41,7 +49,9 @@ interface DbDao {
     @Query(
         "SELECT * FROM account " +
             "WHERE " +
-            "CASE WHEN :tag IS NOT NULL " +
+            // 主页只放普通账户，第三方平台的账户统一归「互联」页管理
+            "(provider IS NULL OR provider = '') " +
+            "AND CASE WHEN :tag IS NOT NULL " +
             "THEN (tags LIKE '%'||:tag||'%' ) " +
             "ELSE 1 END " +
             "AND ((username LIKE '%'||:query||'%' ) " +
@@ -63,7 +73,8 @@ interface DbDao {
     @Query(
         "SELECT * FROM account " +
             "WHERE " +
-            "CASE WHEN :tag IS NOT NULL " +
+            "(provider IS NULL OR provider = '') " +
+            "AND CASE WHEN :tag IS NOT NULL " +
             "THEN (tags LIKE '%'||:tag||'%' ) " +
             "ELSE 1 END " +
             "AND ((username LIKE '%'||:query||'%' ) " +
@@ -85,7 +96,11 @@ interface DbDao {
     @Query("SELECT * FROM account WHERE id = :id")
     suspend fun getAccount(id: Long?): AccountModel?
 
-    @Query("SELECT DISTINCT tags FROM account WHERE tags IS NOT NULL AND tags <> ''")
+    @Query(
+        "SELECT DISTINCT tags FROM account " +
+            "WHERE tags IS NOT NULL AND tags <> '' " +
+            "AND (provider IS NULL OR provider = '')"
+    )
     fun getTags(): Flow<List<String>>
 
     @Query("DELETE from account WHERE id = :id")

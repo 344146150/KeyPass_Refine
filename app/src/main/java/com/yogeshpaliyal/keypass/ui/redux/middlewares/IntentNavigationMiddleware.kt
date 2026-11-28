@@ -35,21 +35,5 @@ private fun Store<KeyPassState>.handleAction(action: Any, state: KeyPassState) {
             state.context?.startActivity(intent)
         }
 
-        is IntentNavigation.ShareApp -> {
-            (state.context?.applicationContext as? MyApplication)?.knownActivityLaunchTriggered()
-            val sendIntent = Intent()
-            sendIntent.action = Intent.ACTION_SEND
-            sendIntent.putExtra(
-                Intent.EXTRA_TEXT,
-                "KeyPass Password Manager\n Offline, Secure, Open Source https://play.google.com/store/apps/details?id=" + BuildConfig.APPLICATION_ID
-            )
-            sendIntent.type = "text/plain"
-            state.context?.startActivity(
-                Intent.createChooser(
-                    sendIntent,
-                    state.context.getString(R.string.share_keypass)
-                )
-            )
-        }
     }
 }

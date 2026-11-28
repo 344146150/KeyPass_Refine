@@ -36,13 +36,29 @@ class DetailViewModel @Inject constructor(
     private val _accountModel by lazy { MutableStateFlow<AccountModel>(AccountModel()) }
     val accountModel: StateFlow<AccountModel> = _accountModel
 
-    fun loadAccount(id: Long?) {
+    /** 同一个互联平台下的其他账户，供编辑页「链接」栏展开使用 */
+    private val _linkedAccounts by lazy { MutableStateFlow<List<AccountModel>>(emptyList()) }
+    val linkedAccounts: StateFlow<List<AccountModel>> = _linkedAccounts
+
+    fun loadAccount(id: Long?, provider: String? = null) {
         viewModelScope.launch(Dispatchers.IO) {
             if (id == null) {
-                _accountModel.emit(AccountModel())
+                _accountModel.value = AccountModel(provider = provider)
             } else {
-                _accountModel.emit(appDb.getDao().getAccount(id) ?: AccountModel())
+                _accountModel.value = appDb.getDao().getAccount(id) ?: AccountModel()
             }
+        }
+    }
+
+    fun loadLinkedAccounts(provider: String?, currentAccountId: Long?) {
+        if (provider.isNullOrBlank()) {
+            _linkedAccounts.value = emptyList()
+            return
+        }
+        viewModelScope.launch(Dispatchers.IO) {
+            _linkedAccounts.value = appDb.getDao()
+                .getAccountsByProvider(provider)
+                .filter { it.id != currentAccountId }
         }
     }
 

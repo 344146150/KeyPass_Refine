@@ -1,6 +1,7 @@
 package com.yogeshpaliyal.common.di.module
 
 import android.content.Context
+import android.content.pm.ApplicationInfo
 import android.database.sqlite.SQLiteException
 import androidx.room.Room
 import androidx.room.migration.Migration
@@ -12,6 +13,7 @@ import com.yogeshpaliyal.common.DB_VERSION_5
 import com.yogeshpaliyal.common.DB_VERSION_6
 import com.yogeshpaliyal.common.DB_VERSION_7
 import com.yogeshpaliyal.common.DB_VERSION_8
+import com.yogeshpaliyal.common.DB_VERSION_9
 import com.yogeshpaliyal.common.R
 import com.yogeshpaliyal.common.utils.getRandomString
 import com.yogeshpaliyal.common.utils.getUserSettingsOrNull
@@ -34,7 +36,10 @@ object AppModule {
     @Provides
     @Singleton
     fun getDb(@ApplicationContext context: Context): AppDatabase {
-        val dbName = context.getString(R.string.app_name)
+        // 库名必须与显示名解耦：app_name 已改为中文「饺子馅儿」，若继续用它做文件名，
+        // 一是路径含中文，二是以后每次改显示名都会指向一个全新空库，用户数据看起来凭空消失。
+        val dbName = context.resolveDbName()
+        context.migrateLegacyDbFiles(dbName)
         val dbNameEncrypted = "$dbName.encrypted"
 
         val builder = Room.databaseBuilder(
@@ -107,7 +112,56 @@ object AppModule {
                     }
             }
         })
+        builder.addMigrations(object : Migration(DB_VERSION_8, DB_VERSION_9) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                // 互联模块：标记账户所属的第三方平台，NULL 表示普通账户
+                database.execSQL("ALTER TABLE `account` ADD COLUMN `provider` TEXT DEFAULT NULL")
+            }
+        })
         return builder.build()
+    }
+
+    /** 库名固定为英文，按构建变体区分，避免 debug 与 release 共用同一个库 */
+    private fun Context.resolveDbName(): String {
+        val isDebuggable =
+            (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+        return when {
+            packageName.endsWith(".pro") -> "dumplings_pro"
+            isDebuggable -> "dumplings_debug"
+            else -> "dumplings"
+        }
+    }
+
+    /**
+     * 旧版本把 app_name 当库名，release 是 KeyPass、debug 是 Staging KeyPass。
+     * 改名后必须把旧文件搬到新名字下，否则等于换了一个空库。
+     * 加密库有 -wal / -shm / -journal 附属文件，必须一起搬，不然库会损坏。
+     */
+    private fun Context.migrateLegacyDbFiles(targetName: String) {
+        // 库名与它对应的构建变体，只有当前变体的旧文件才搬到当前名字下
+        val legacyBase = when (targetName) {
+            "dumplings_debug" -> "Staging KeyPass"
+            "dumplings_pro" -> "KeyPass Pro"
+            else -> "KeyPass"
+        }
+        val suffixes = listOf("", "-wal", "-shm", "-journal")
+
+        // 加密库（旧名.encrypted）和迁移前的明文库（旧名）都要处理
+        val pairs = listOf(
+            "$legacyBase.encrypted" to "$targetName.encrypted",
+            legacyBase to targetName
+        )
+
+        pairs.forEach { (fromBase, toBase) ->
+            suffixes.forEach { suffix ->
+                val from = getDatabasePath("$fromBase$suffix")
+                val to = getDatabasePath("$toBase$suffix")
+                if (from.exists() && !to.exists()) {
+                    to.parentFile?.mkdirs()
+                    from.renameTo(to)
+                }
+            }
+        }
     }
 
     private fun Context.migrateNonEncryptedToEncryptedDb(nonEncryptedDbName: String, encryptedDbName: String, userEnteredPassphrase: String) {

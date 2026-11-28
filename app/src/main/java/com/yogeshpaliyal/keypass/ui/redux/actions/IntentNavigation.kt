@@ -6,5 +6,4 @@ package com.yogeshpaliyal.keypass.ui.redux.actions
  */
 sealed interface IntentNavigation : Action {
     object GeneratePassword : IntentNavigation
-    object ShareApp : IntentNavigation
 }

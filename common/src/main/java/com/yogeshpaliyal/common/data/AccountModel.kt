@@ -58,7 +58,15 @@ data class AccountModel(
     @AccountType
     @ColumnInfo(name = "type")
     @SerializedName("type")
-    var type: Int? = AccountType.DEFAULT
+    var type: Int? = AccountType.DEFAULT,
+
+    /**
+     * 互联平台标识（qq / wechat / apple ...）。
+     * null 表示这是一条普通账户，不属于任何第三方平台。
+     */
+    @ColumnInfo(name = "provider")
+    @SerializedName("provider")
+    var provider: String? = null
 ) {
 
     fun getInitials() = (

@@ -25,7 +25,11 @@ data class UserSettings(
     val biometricLoginTimeoutEnable: Boolean? = null,
     val lastPasswordLoginTime: Long? = null,
     val lastKeyPhraseEnterTime: Long? = null,
-    val autoLockEnabled: Boolean? = true
+    val autoLockEnabled: Boolean? = true,
+    /** 启动时检查新版本 */
+    val autoUpdateEnabled: Boolean = true,
+    /** 上次成功检查更新的时间戳，null 表示从未检查 */
+    val lastUpdateCheckTime: Long? = null
 ) {
   fun isKeyPresent() = backupKey != null
 }

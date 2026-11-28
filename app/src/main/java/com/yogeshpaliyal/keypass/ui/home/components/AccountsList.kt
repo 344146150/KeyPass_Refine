@@ -1,6 +1,5 @@
 package com.yogeshpaliyal.keypass.ui.home.components
 
-import android.os.Bundle
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.core.LinearEasing
@@ -14,6 +13,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,6 +26,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.twotone.ContentCopy
 import androidx.compose.material3.Card
@@ -51,11 +53,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yogeshpaliyal.common.data.AccountModel
 import com.yogeshpaliyal.keypass.R
+import com.yogeshpaliyal.keypass.ui.style.GlassColors
 import com.yogeshpaliyal.keypass.ui.style.IcostColors
 import com.yogeshpaliyal.keypass.ui.style.IcostShapes
 import com.yogeshpaliyal.keypass.ui.style.IcostTypography
 import com.yogeshpaliyal.keypass.ui.redux.actions.CopyToClipboard
-import com.yogeshpaliyal.keypass.ui.redux.actions.BottomSheetAction
+import com.yogeshpaliyal.keypass.ui.redux.actions.NavigationAction
+import com.yogeshpaliyal.keypass.ui.redux.states.AccountDetailState
 import kotlinx.coroutines.delay
 import org.reduxkotlin.compose.rememberDispatcher
 import kotlin.time.Duration.Companion.seconds
@@ -72,7 +76,7 @@ fun AccountsList(accounts: List<AccountModel>? = null) {
                     .fillMaxSize()
                     .background(IcostColors.PageBackground)
                     .padding(horizontal = 16.dp),
-                contentPadding = PaddingValues(bottom = 100.dp),
+                contentPadding = PaddingValues(top = 14.dp, bottom = 100.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 items(it) { account ->
@@ -81,9 +85,8 @@ fun AccountsList(accounts: List<AccountModel>? = null) {
                         account,
                         onClick = {
                             dispatch(
-                                BottomSheetAction.AccountDetail(
-                                    true,
-                                    Bundle().apply { putLong("accountId", it.id ?: -1L) }
+                                NavigationAction(
+                                    AccountDetailState(accountId = it.id)
                                 )
                             )
                         }
@@ -99,6 +102,7 @@ fun AccountsList(accounts: List<AccountModel>? = null) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun Account(
     modifier: Modifier,
@@ -150,6 +154,25 @@ fun Account(
                 )
 
                 RenderUserName(accountModel)
+
+                val tags = remember(accountModel.tags) {
+                    accountModel.tags
+                        ?.split(",")
+                        ?.map { it.trim() }
+                        ?.filter { it.isNotEmpty() }
+                        ?: emptyList()
+                }
+
+                if (tags.isNotEmpty()) {
+                    // 与编辑页同一套灰调胶囊，只是尺寸压小
+                    Spacer(modifier = Modifier.height(8.dp))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        tags.forEach { tag -> HomeTagChip(tag) }
+                    }
+                }
             }
 
             IconButton(
@@ -164,6 +187,20 @@ fun Account(
             }
         }
     }
+}
+
+@Composable
+private fun HomeTagChip(text: String) {
+    Text(
+        text = text,
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(GlassColors.ChipFill)
+            .padding(horizontal = 10.dp, vertical = 4.dp),
+        fontSize = 11.sp,
+        color = IcostColors.TextSecondary,
+        maxLines = 1
+    )
 }
 
 @Composable

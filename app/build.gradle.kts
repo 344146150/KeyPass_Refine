@@ -12,6 +12,20 @@ plugins {
 
 val appPackageId = "com.yogeshpaliyal.keypass"
 
+// 更新检查源，读 local.properties 里的 UPDATE_CHECK_URL。
+// 留空时「自动更新」开关仍然可用，但检查会如实返回"未配置更新源"，不假装成功。
+val updateCheckUrl: String = rootProject.file("local.properties").let { file ->
+    if (!file.exists()) {
+        ""
+    } else {
+        file.readLines()
+            .firstOrNull { it.trimStart().startsWith("UPDATE_CHECK_URL") }
+            ?.substringAfter("=")
+            ?.trim()
+            ?: ""
+    }
+}
+
 android {
     compileSdk = 35
 
@@ -20,8 +34,10 @@ android {
         applicationId = appPackageId
         minSdk = 23
         targetSdk = 35
-        versionCode = 2000
-        versionName = "2.0.0"
+        versionCode = 2500
+        versionName = "2.5.0"
+
+        buildConfigField("String", "UPDATE_CHECK_URL", "\"$updateCheckUrl\"")
 
         testInstrumentationRunner = "com.yogeshpaliyal.keypass.CustomTestRunner"
         vectorDrawables {
@@ -68,6 +84,7 @@ android {
     buildFeatures {
         compose = true
         viewBinding = true
+        buildConfig = true
     }
 
     flavorDimensions("default")

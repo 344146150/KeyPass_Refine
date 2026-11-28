@@ -1,455 +1,254 @@
 package com.yogeshpaliyal.keypass.ui.changePassword
 
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.CheckCircleOutline
-import androidx.compose.material.icons.filled.ErrorOutline
-import androidx.compose.material.icons.rounded.ArrowBackIosNew
-import androidx.compose.material.icons.rounded.Done
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.yogeshpaliyal.common.data.UserSettings
 import com.yogeshpaliyal.common.utils.setKeyPassPassword
 import com.yogeshpaliyal.keypass.R
-import com.yogeshpaliyal.keypass.ui.auth.components.PasswordInputField
-import com.yogeshpaliyal.keypass.ui.commonComponents.DefaultBottomAppBar
-import com.yogeshpaliyal.keypass.ui.commonComponents.DefaultTopAppBar
 import com.yogeshpaliyal.keypass.ui.nav.LocalUserSettings
 import com.yogeshpaliyal.keypass.ui.redux.actions.Action
 import com.yogeshpaliyal.keypass.ui.redux.actions.GoBackAction
-import com.yogeshpaliyal.keypass.ui.redux.actions.StateUpdateAction
 import com.yogeshpaliyal.keypass.ui.redux.actions.ToastAction
 import com.yogeshpaliyal.keypass.ui.redux.states.ChangeAppPasswordState
-import kotlinx.coroutines.launch
-import org.reduxkotlin.TypedDispatcher
+import com.yogeshpaliyal.keypass.ui.style.GlassBackdrop
+import com.yogeshpaliyal.keypass.ui.style.GlassColors
+import com.yogeshpaliyal.keypass.ui.style.PIN_LENGTH
+import com.yogeshpaliyal.keypass.ui.style.PinDots
+import com.yogeshpaliyal.keypass.ui.style.PinKeypad
 import org.reduxkotlin.compose.rememberTypedDispatcher
 
-fun TypedDispatcher<Action>.updateState(state: ChangeAppPasswordState) {
-    this(StateUpdateAction(state = state))
-}
+private const val STEP_CURRENT = 0
+private const val STEP_NEW = 1
+private const val STEP_CONFIRM = 2
 
+/**
+ * 改锁密码。
+ *
+ * 原来是三个自由文本框，现在锁只接受 6 位数字，所以拆成三步走：
+ * 当前密码 → 新密码 → 再输一遍新密码。每步输满自动进下一步。
+ */
 @Composable
 fun ChangePassword(state: ChangeAppPasswordState) {
     val dispatchAction = rememberTypedDispatcher<Action>()
-    val coroutineScope = rememberCoroutineScope()
     val context = LocalContext.current
     val userSettings = LocalUserSettings.current
-    
-    // Track form validity
-    val isFormValid by remember(state) {
-        derivedStateOf {
-            state.oldPassword.password.isNotBlank() &&
-            state.newPassword.password.isNotBlank() &&
-            state.confirmPassword.password.isNotBlank() &&
-            state.newPassword.password == state.confirmPassword.password
-        }
+
+    var step by rememberSaveable { mutableIntStateOf(STEP_CURRENT) }
+    var verifiedOldPin by rememberSaveable { mutableStateOf("") }
+    var newPin by rememberSaveable { mutableStateOf("") }
+    var pin by rememberSaveable(step) { mutableStateOf("") }
+    var errorRes by rememberSaveable { mutableStateOf<Int?>(null) }
+    var shakeTrigger by rememberSaveable { mutableIntStateOf(0) }
+
+    val titleRes = when (step) {
+        STEP_CURRENT -> R.string.old_password
+        STEP_NEW -> R.string.new_password
+        else -> R.string.confirm_password
     }
-    
-    // Password strength indicators
-    val passwordStrength by remember(state.newPassword.password) {
-        derivedStateOf {
-            when {
-                state.newPassword.password.length < 8 -> 0.25f to "Weak"
-                state.newPassword.password.length < 12 -> 0.5f to "Medium"
-                state.newPassword.password.length < 16 -> 0.75f to "Strong"
-                else -> 1f to "非常强"
+
+    LaunchedEffect(pin) {
+        if (pin.length != PIN_LENGTH) return@LaunchedEffect
+
+        when (step) {
+            STEP_CURRENT -> {
+                if (pin == userSettings.keyPassPassword) {
+                    verifiedOldPin = pin
+                    errorRes = null
+                    pin = ""
+                    step = STEP_NEW
+                } else {
+                    errorRes = R.string.incorrect_old_password
+                    shakeTrigger += 1
+                    pin = ""
+                }
+            }
+
+            STEP_NEW -> {
+                if (pin == verifiedOldPin) {
+                    // 新密码和旧密码一样，等于没改
+                    errorRes = R.string.password_same_as_old
+                    shakeTrigger += 1
+                    pin = ""
+                } else {
+                    newPin = pin
+                    errorRes = null
+                    pin = ""
+                    step = STEP_CONFIRM
+                }
+            }
+
+            else -> {
+                if (pin == newPin) {
+                    context.setKeyPassPassword(pin)
+                    dispatchAction(ToastAction(R.string.password_change_success))
+                    dispatchAction(GoBackAction)
+                } else {
+                    errorRes = R.string.password_no_match
+                    shakeTrigger += 1
+                    pin = ""
+                }
             }
         }
     }
-    
-    var showInfoCard by remember { mutableStateOf(false) }
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
-    Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        topBar = {
-            DefaultTopAppBar(
-                showBackButton = true,
-                title = R.string.change_app_password,
-                scrollBehavior = scrollBehavior
-            )
-        }
-    ) { contentPadding ->
-        Surface(modifier = Modifier.padding(contentPadding)) {
-            Column(
+    Box(modifier = Modifier.fillMaxSize()) {
+        GlassBackdrop()
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.statusBars)
+                .navigationBarsPadding()
+                .padding(horizontal = 28.dp)
+        ) {
+            Row(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                    .fillMaxWidth()
+                    .padding(top = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Image(
-                    painter = painterResource(R.drawable.ic_undraw_unlock_24mb),
-                    contentDescription = "修改密码插图",
-                    modifier = Modifier
-                        .size(160.dp)
-                        .padding(vertical = 8.dp)
-                )
-                
-                // Info button
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End
-                ) {
-                    IconButton(onClick = { showInfoCard = !showInfoCard }) {
-                        Icon(
-                            imageVector = Icons.Rounded.Info,
-                            contentDescription = "Information",
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                }
-                
-                // Information card
-                if (showInfoCard) {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                        )
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(16.dp)
-                        ) {
-                            Text(
-                                text = "密码建议",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
-                            )
-                            
-                            Spacer(modifier = Modifier.height(8.dp))
-                            
-                            Text(
-                                text = "• Use at least 12 characters for better security\n" +
-                                      "• Mix letters, numbers, and special characters\n" +
-                                      "• Avoid using easily guessable information\n" +
-                                      "• Don't reuse passwords from other sites",
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-                        }
-                    }
-                }
-
-                // Password input fields in a card
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                    )
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        // Old password
-                        Text(
-                            text = "当前密码",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Medium
-                        )
-                        
-                        PasswordInputField(
-                            R.string.old_password,
-                            state.oldPassword.password,
-                            { dispatchAction.updateState(
-                                state.copy(
-                                    oldPassword = state.oldPassword.copy(
-                                        password = it,
-                                        passwordError = null
-                                    )
-                                )
-                            ) },
-                            state.oldPassword.passwordVisible,
-                            { dispatchAction.updateState(
-                                state.copy(
-                                    oldPassword = state.oldPassword.copy(
-                                        passwordVisible = it
-                                    )
-                                )
-                            ) },
-                            state.oldPassword.passwordError
-                        )
-
-                        Spacer(modifier = Modifier.height(8.dp))
-                        
-                        // New password section
-                        Text(
-                            text = "新密码",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Medium
-                        )
-                        
-                        PasswordInputField(
-                            R.string.new_password,
-                            state.newPassword.password,
-                            { dispatchAction.updateState(
-                                state.copy(
-                                    newPassword = state.newPassword.copy(
-                                        password = it,
-                                        passwordError = null
-                                    )
-                                )
-                            ) },
-                            state.newPassword.passwordVisible,
-                            { dispatchAction.updateState(
-                                state.copy(
-                                    newPassword = state.newPassword.copy(
-                                        passwordVisible = it
-                                    )
-                                )
-                            ) },
-                            state.newPassword.passwordError
-                        )
-                        
-                        // Password strength indicator
-                        if (state.newPassword.password.isNotEmpty()) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 4.dp)
-                            ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Text(
-                                        text = "密码强度：",
-                                        style = MaterialTheme.typography.bodySmall
-                                    )
-                                    Text(
-                                        text = passwordStrength.second,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        fontWeight = FontWeight.Bold,
-                                        color = when(passwordStrength.second) {
-                                            "Weak" -> MaterialTheme.colorScheme.error
-                                            "Medium" -> MaterialTheme.colorScheme.tertiary
-                                            "Strong" -> MaterialTheme.colorScheme.primary
-                                            else -> MaterialTheme.colorScheme.secondary
-                                        }
-                                    )
-                                }
-                                
-                                Spacer(modifier = Modifier.height(4.dp))
-                                
-                                LinearProgressIndicator(
-                                    progress = { passwordStrength.first },
-                                    modifier = Modifier.fillMaxWidth().height(4.dp),
-                                    color = when(passwordStrength.second) {
-                                        "Weak" -> MaterialTheme.colorScheme.error
-                                        "Medium" -> MaterialTheme.colorScheme.tertiary
-                                        "Strong" -> MaterialTheme.colorScheme.primary
-                                        else -> MaterialTheme.colorScheme.secondary
-                                    }
-                                )
-                            }
-                        }
-                        
-                        // Confirm password
-                        Spacer(modifier = Modifier.height(8.dp))
-                        
-                        PasswordInputField(
-                            R.string.confirm_password,
-                            state.confirmPassword.password,
-                            { dispatchAction.updateState(
-                                state.copy(
-                                    confirmPassword = state.confirmPassword.copy(
-                                        password = it,
-                                        passwordError = null
-                                    )
-                                )
-                            ) },
-                            state.confirmPassword.passwordVisible,
-                            { dispatchAction.updateState(
-                                state.copy(
-                                    confirmPassword = state.confirmPassword.copy(
-                                        passwordVisible = it
-                                    )
-                                )
-                            ) },
-                            state.confirmPassword.passwordError
-                        )
-
-                        // Password match indicator
-                        if (state.newPassword.password.isNotEmpty() && 
-                            state.confirmPassword.password.isNotEmpty()) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(top = 4.dp)
-                            ) {
-                                Icon(
-                                    imageVector = if (state.newPassword.password == state.confirmPassword.password) 
-                                                    Icons.Filled.CheckCircleOutline
-                                                  else
-                                                    Icons.Filled.ErrorOutline,
-                                    contentDescription = "密码匹配状态",
-                                    tint = if (state.newPassword.password == state.confirmPassword.password) 
-                                            MaterialTheme.colorScheme.primary 
-                                          else
-                                            MaterialTheme.colorScheme.error,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Text(
-                                    text = if (state.newPassword.password == state.confirmPassword.password) 
-                                            "两次输入的密码一致" 
-                                          else 
-                                            "两次输入的密码不一致",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = if (state.newPassword.password == state.confirmPassword.password) 
-                                            MaterialTheme.colorScheme.primary 
-                                          else
-                                            MaterialTheme.colorScheme.error,
-                                    modifier = Modifier.padding(start = 4.dp)
-                                )
-                            }
-                        }
-                    }
-                }
-                
-                // Action button for smaller screens
-                Button(
+                TextButton(
                     onClick = {
-                        validateAndChangePassword(
-                            state = state,
-                            dispatchAction = dispatchAction,
-                            coroutineScope = coroutineScope,
-                            userSettings = userSettings,
-                            context = context
-                        )
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = isFormValid
+                        when (step) {
+                            STEP_CURRENT -> dispatchAction(GoBackAction)
+                            STEP_NEW -> {
+                                step = STEP_CURRENT
+                                pin = ""
+                                errorRes = null
+                            }
+                            else -> {
+                                step = STEP_NEW
+                                pin = ""
+                                errorRes = null
+                            }
+                        }
+                    }
                 ) {
                     Text(
-                        text = stringResource(id = R.string.change_app_password),
-                        modifier = Modifier.padding(vertical = 4.dp)
+                        text = stringResource(id = R.string.back),
+                        color = GlassColors.TextSecondary,
+                        fontSize = 14.sp
+                    )
+                }
+
+                Spacer(modifier = Modifier.weight(1f))
+
+                // 三步进度：已完成的点填充
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    repeat(3) { index ->
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (index <= step) GlassColors.TextPrimary
+                                    else Color(0x336B7280)
+                                )
+                        )
+                    }
+                }
+            }
+
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = stringResource(id = titleRes),
+                    fontFamily = FontFamily.SansSerif,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 24.sp,
+                    color = GlassColors.TextPrimary,
+                    textAlign = TextAlign.Center
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Text(
+                    text = stringResource(id = R.string.auth_pin_hint),
+                    fontFamily = FontFamily.SansSerif,
+                    fontSize = 13.sp,
+                    color = GlassColors.TextSecondary,
+                    textAlign = TextAlign.Center
+                )
+
+                Spacer(modifier = Modifier.height(30.dp))
+
+                PinDots(filled = pin.length, shakeTrigger = shakeTrigger)
+
+                val currentError = errorRes
+                if (currentError != null) {
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text(
+                        text = stringResource(id = currentError),
+                        fontFamily = FontFamily.SansSerif,
+                        fontSize = 13.sp,
+                        color = Color(0xFFC2453D),
+                        textAlign = TextAlign.Center
                     )
                 }
             }
+
+            Box(
+                modifier = Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.Center
+            ) {
+                PinKeypad(
+                    onDigit = { digit ->
+                        if (pin.length < PIN_LENGTH) {
+                            errorRes = null
+                            pin += digit
+                        }
+                    },
+                    onBackspace = {
+                        if (pin.isNotEmpty()) {
+                            errorRes = null
+                            pin = pin.dropLast(1)
+                        }
+                    }
+                )
+            }
+
+            Spacer(modifier = Modifier.height(28.dp))
         }
-    }
-}
-
-private fun validateAndChangePassword(
-    state: ChangeAppPasswordState,
-    dispatchAction: TypedDispatcher<Action>,
-    coroutineScope: kotlinx.coroutines.CoroutineScope,
-    userSettings: UserSettings,
-    context: android.content.Context
-) {
-    // Validate old password
-    val oldPassword = state.oldPassword
-    if (oldPassword.password.isBlank()) {
-        dispatchAction.updateState(
-            state.copy(
-                oldPassword = oldPassword.copy(
-                    passwordError = R.string.blank_old_password
-                )
-            )
-        )
-        return
-    }
-
-    // Validate new password
-    val newPassword = state.newPassword
-    if (newPassword.password.isBlank()) {
-        dispatchAction.updateState(
-            state.copy(
-                newPassword = newPassword.copy(
-                    passwordError = R.string.blank_new_password
-                )
-            )
-        )
-        return
-    }
-
-    // Validate confirm password
-    val confirmPassword = state.confirmPassword
-    if (confirmPassword.password.isBlank()) {
-        dispatchAction.updateState(
-            state.copy(
-                confirmPassword = confirmPassword.copy(
-                    passwordError = R.string.blank_confirm_password
-                )
-            )
-        )
-        return
-    }
-
-    coroutineScope.launch {
-        // Check if old password is correct
-        val oldPasswordFromStore = userSettings.keyPassPassword
-        if (oldPassword.password != oldPasswordFromStore) {
-            dispatchAction.updateState(
-                state.copy(
-                    oldPassword = oldPassword.copy(
-                        passwordError = R.string.incorrect_old_password
-                    )
-                )
-            )
-            return@launch
-        }
-
-        // Check if new and confirm password match
-        if (newPassword.password != confirmPassword.password) {
-            dispatchAction.updateState(
-                state.copy(
-                    confirmPassword = confirmPassword.copy(
-                        passwordError = R.string.password_no_match
-                    )
-                )
-            )
-            return@launch
-        }
-
-        // All validations passed, change the password
-        context.setKeyPassPassword(newPassword.password)
-        dispatchAction(ToastAction(R.string.password_change_success))
-        dispatchAction(GoBackAction)
     }
 }

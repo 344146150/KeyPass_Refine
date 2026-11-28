@@ -21,8 +21,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.VpnKey
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -41,12 +41,12 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.yogeshpaliyal.keypass.ui.nav.BottomNavViewModel
-import com.yogeshpaliyal.keypass.ui.redux.actions.BottomSheetAction
 import com.yogeshpaliyal.keypass.ui.redux.actions.NavigationAction
 import com.yogeshpaliyal.keypass.ui.redux.selectState
-import com.yogeshpaliyal.keypass.ui.redux.states.HomeState
-import com.yogeshpaliyal.keypass.ui.redux.states.KeyPassState
 import com.yogeshpaliyal.keypass.ui.redux.states.AccountDetailState
+import com.yogeshpaliyal.keypass.ui.redux.states.HomeState
+import com.yogeshpaliyal.keypass.ui.redux.states.InterconnectState
+import com.yogeshpaliyal.keypass.ui.redux.states.KeyPassState
 import com.yogeshpaliyal.keypass.ui.redux.states.ScreenState
 import com.yogeshpaliyal.keypass.ui.redux.states.SettingsState
 import com.yogeshpaliyal.keypass.ui.style.IcostColors
@@ -58,24 +58,32 @@ private val DockItemWidth = 84.dp
 private val DockHeight = 60.dp
 private val SelectedIndicatorSize = 48.dp
 
+/**
+ * 底部 Dock。
+ *
+ * 三个 Tab（主页 / 生成密码 / 设置）都通过独立的页面路由跳转，
+ * 每次切换都会清空页面栈，保证 Tab 之间是平级关系、不会相互叠加。
+ */
 @Composable
 fun KeyPassBottomBar(
-    viewModel: BottomNavViewModel,
-    showGeneratePasswordPanel: Boolean,
-    onToggleGeneratePasswordPanel: () -> Unit
+    viewModel: BottomNavViewModel
 ) {
     val currentScreen: ScreenState by selectState<KeyPassState, ScreenState> { this.currentScreen }
     val dispatchAction = rememberDispatcher()
 
     var lastDockIndex by remember { mutableIntStateOf(0) }
     val selectedIndex = when (currentScreen) {
-        is HomeState -> if (showGeneratePasswordPanel) 1 else 0
+        is HomeState -> 0
+        is InterconnectState -> 1
         is SettingsState -> 2
-        is AccountDetailState -> lastDockIndex
-        else -> 1
+        // 详情等二级页面沿用进入前的 Tab 高亮
+        else -> lastDockIndex
     }
-    LaunchedEffect(currentScreen, showGeneratePasswordPanel) {
-        if (currentScreen is HomeState || currentScreen is SettingsState) {
+    LaunchedEffect(currentScreen) {
+        if (currentScreen is HomeState ||
+            currentScreen is InterconnectState ||
+            currentScreen is SettingsState
+        ) {
             lastDockIndex = selectedIndex
         }
     }
@@ -126,21 +134,34 @@ fun KeyPassBottomBar(
                         selected = selectedIndex == 0,
                         icon = Icons.Outlined.Home,
                         label = "主页",
-                        onClick = { dispatchAction(NavigationAction(HomeState(), true)) }
+                        onClick = {
+                            dispatchAction(
+                                NavigationAction(HomeState(), clearBackStack = true)
+                            )
+                        }
                     )
                     DockAction(
                         modifier = Modifier.width(DockItemWidth),
                         selected = selectedIndex == 1,
-                        icon = Icons.Outlined.VpnKey,
-                        label = "生成密码",
-                        onClick = onToggleGeneratePasswordPanel
+                        icon = Icons.Outlined.Link,
+                        label = "互联",
+                        onClick = {
+                            // 「生成密码」Tab 已下线（代码保留），第二项改为互联
+                            dispatchAction(
+                                NavigationAction(InterconnectState(), clearBackStack = true)
+                            )
+                        }
                     )
                     DockAction(
                         modifier = Modifier.width(DockItemWidth),
                         selected = selectedIndex == 2,
                         icon = Icons.Outlined.Settings,
                         label = "设置",
-                        onClick = { dispatchAction(NavigationAction(SettingsState)) }
+                        onClick = {
+                            dispatchAction(
+                                NavigationAction(SettingsState, clearBackStack = true)
+                            )
+                        }
                     )
                 }
             }
