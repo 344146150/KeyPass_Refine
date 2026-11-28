@@ -138,19 +138,26 @@ object AppModule {
      * 加密库有 -wal / -shm / -journal 附属文件，必须一起搬，不然库会损坏。
      */
     private fun Context.migrateLegacyDbFiles(targetName: String) {
-        // 库名与它对应的构建变体，只有当前变体的旧文件才搬到当前名字下
-        val legacyBase = when (targetName) {
+        // 旧版本用 app_name 当库名：release 是 KeyPass、debug 是 Staging KeyPass、pro 是 KeyPass Pro。
+        // 优先搬当前变体对应的那个；找不到再按其他名字兜底 ——
+        // 否则重新签个变体安装就会读到空库，看起来像账户全丢了。
+        val preferred = when (targetName) {
             "dumplings_debug" -> "Staging KeyPass"
             "dumplings_pro" -> "KeyPass Pro"
             else -> "KeyPass"
         }
+        val candidates = listOf(preferred) +
+            listOf("Staging KeyPass", "KeyPass", "KeyPass Pro").filter { it != preferred }
+
         val suffixes = listOf("", "-wal", "-shm", "-journal")
 
         // 加密库（旧名.encrypted）和迁移前的明文库（旧名）都要处理
-        val pairs = listOf(
-            "$legacyBase.encrypted" to "$targetName.encrypted",
-            legacyBase to targetName
-        )
+        val pairs = candidates.flatMap { legacyBase ->
+            listOf(
+                "$legacyBase.encrypted" to "$targetName.encrypted",
+                legacyBase to targetName
+            )
+        }
 
         pairs.forEach { (fromBase, toBase) ->
             suffixes.forEach { suffix ->
