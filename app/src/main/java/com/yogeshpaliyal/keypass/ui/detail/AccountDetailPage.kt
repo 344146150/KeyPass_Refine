@@ -59,6 +59,7 @@ import java.util.Locale
 @Composable
 fun AccountDetailPage(
     id: Long?,
+    onDismiss: (() -> Unit)? = null,
     viewModel: DetailViewModel = hiltViewModel()
 ) {
     val dispatchAction = rememberDispatcher()
@@ -74,7 +75,11 @@ fun AccountDetailPage(
     }
 
     val goBack: () -> Unit = {
-        dispatchAction(GoBackAction)
+        if (onDismiss != null) {
+            onDismiss()
+        } else {
+            dispatchAction(GoBackAction)
+        }
     }
 
     val launcher = rememberLauncherForActivityResult(QRScanner()) {

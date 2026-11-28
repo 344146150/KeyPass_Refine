@@ -13,4 +13,7 @@ sealed class BottomSheetAction(
 ) : Action {
     data class HomeNavigationMenu(val isBottomSheetOpen: Boolean, val args: Bundle? = null) :
         BottomSheetAction(BottomSheetRoutes.HOME_NAV_MENU, isBottomSheetOpen, args)
+
+    data class AccountDetail(val isBottomSheetOpen: Boolean, val args: Bundle? = null) :
+        BottomSheetAction(BottomSheetRoutes.ACCOUNT_DETAIL, isBottomSheetOpen, args)
 }

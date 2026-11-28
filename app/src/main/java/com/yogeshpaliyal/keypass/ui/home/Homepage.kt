@@ -1,7 +1,17 @@
 package com.yogeshpaliyal.keypass.ui.home
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -15,13 +25,20 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.yogeshpaliyal.keypass.ui.home.components.AccountsList
 import com.yogeshpaliyal.keypass.ui.home.components.SearchBar
+import com.yogeshpaliyal.keypass.ui.generate.ui.GeneratePasswordContent
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.yogeshpaliyal.keypass.ui.generate.GeneratePasswordViewModel
+import com.yogeshpaliyal.keypass.ui.generate.ui.utils.copyTextToClipboard
 import com.yogeshpaliyal.keypass.ui.nav.LocalUserSettings
 import com.yogeshpaliyal.keypass.ui.redux.KeyPassRedux
 import com.yogeshpaliyal.keypass.ui.redux.actions.Action
@@ -31,6 +48,7 @@ import com.yogeshpaliyal.keypass.ui.redux.actions.UpdateDialogAction
 import com.yogeshpaliyal.keypass.ui.redux.actions.UpdateViewModalAction
 import com.yogeshpaliyal.keypass.ui.redux.states.HomeState
 import com.yogeshpaliyal.keypass.ui.redux.states.ValidateKeyPhrase
+import com.yogeshpaliyal.keypass.ui.style.IcostColors
 import org.reduxkotlin.compose.rememberTypedDispatcher
 import java.util.concurrent.TimeUnit
 
@@ -44,7 +62,8 @@ import java.util.concurrent.TimeUnit
 @Composable()
 fun Homepage(
     mViewModel: DashboardViewModel = viewModel(),
-    homeState: HomeState
+    homeState: HomeState,
+    showGeneratePasswordPanel: Boolean = false
 ) {
     val tag = homeState.tag
     val keyword = homeState.keyword
@@ -52,6 +71,7 @@ fun Homepage(
     val sortAscendingOrder = homeState.sortAscending
 
     val userSettings = LocalUserSettings.current
+    val context = LocalContext.current
 
     val listOfAccountsLiveData by mViewModel.mediator.observeAsState()
 
@@ -79,7 +99,50 @@ fun Homepage(
         }
     })
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(IcostColors.PageBackground)
+            .windowInsetsPadding(WindowInsets.statusBars)
+    ) {
+        AnimatedVisibility(
+            visible = showGeneratePasswordPanel,
+            enter = expandVertically(
+                animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
+            ) + fadeIn(),
+            exit = shrinkVertically(
+                animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
+            ) + fadeOut()
+        ) {
+            val generatorViewModel: GeneratePasswordViewModel = hiltViewModel()
+            val generatorState by generatorViewModel.viewState.collectAsStateWithLifecycle()
+
+            LaunchedEffect(Unit) {
+                generatorViewModel.retrieveSavedPasswordConfig(context)
+            }
+
+            GeneratePasswordContent(
+                viewState = generatorState,
+                onCopyPasswordClick = {
+                    generatorState.password.let { value ->
+                        copyTextToClipboard(
+                            context = context,
+                            text = value,
+                            label = "random_password"
+                        )
+                    }
+                },
+                onGeneratePasswordClick = generatorViewModel::generatePassword,
+                onPasswordLengthChange = generatorViewModel::onPasswordLengthSliderChange,
+                onUppercaseCheckedChange = generatorViewModel::onUppercaseCheckedChange,
+                onLowercaseCheckedChange = generatorViewModel::onLowercaseCheckedChange,
+                onNumbersCheckedChange = generatorViewModel::onNumbersCheckedChange,
+                onSymbolsCheckedChange = generatorViewModel::onSymbolsCheckedChange,
+                selectSymbolForPassword = generatorViewModel::selectSymbolForPassword,
+                onBlankSpacesCheckedChange = generatorViewModel::onBlankSpacesCheckedChange
+            )
+        }
+
         SearchBar(keyword, {
             dispatchAction(StateUpdateAction(homeState.copy(keyword = it)))
         }) { field, order ->

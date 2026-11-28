@@ -1,5 +1,6 @@
 package com.yogeshpaliyal.keypass.ui.home.components
 
+import android.os.Bundle
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.core.LinearEasing
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -49,9 +51,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yogeshpaliyal.common.data.AccountModel
 import com.yogeshpaliyal.keypass.R
+import com.yogeshpaliyal.keypass.ui.style.IcostColors
+import com.yogeshpaliyal.keypass.ui.style.IcostShapes
+import com.yogeshpaliyal.keypass.ui.style.IcostTypography
 import com.yogeshpaliyal.keypass.ui.redux.actions.CopyToClipboard
-import com.yogeshpaliyal.keypass.ui.redux.actions.NavigationAction
-import com.yogeshpaliyal.keypass.ui.redux.states.AccountDetailState
+import com.yogeshpaliyal.keypass.ui.redux.actions.BottomSheetAction
 import kotlinx.coroutines.delay
 import org.reduxkotlin.compose.rememberDispatcher
 import kotlin.time.Duration.Companion.seconds
@@ -66,15 +70,22 @@ fun AccountsList(accounts: List<AccountModel>? = null) {
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
+                    .background(IcostColors.PageBackground)
                     .padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                contentPadding = PaddingValues(bottom = 100.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 items(it) { account ->
                     Account(
                         modifier = Modifier,
                         account,
                         onClick = {
-                            dispatch(NavigationAction(AccountDetailState(it.id)))
+                            dispatch(
+                                BottomSheetAction.AccountDetail(
+                                    true,
+                                    Bundle().apply { putLong("accountId", it.id ?: -1L) }
+                                )
+                            )
                         }
                     )
                 }
@@ -98,14 +109,19 @@ fun Account(
 
     Card(
         modifier = modifier,
+        shape = IcostShapes.ListItem,
+        colors = CardDefaults.cardColors(
+            containerColor = IcostColors.CardContainer,
+            contentColor = IcostColors.TextPrimary
+        ),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         onClick = { onClick(accountModel) }
     ) {
-        Row(modifier = Modifier.padding(12.dp)) {
+        Row(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
             Box(
                 modifier = Modifier
                     .align(Alignment.CenterVertically)
-                    .size(60.dp)
+                    .size(40.dp)
                     .background(
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f),
                         shape = RoundedCornerShape(50)
@@ -126,15 +142,11 @@ fun Account(
                 modifier = Modifier
                     .weight(1f)
                     .align(Alignment.CenterVertically)
-                    .padding(horizontal = 16.dp)
+                    .padding(start = 18.dp, end = 16.dp)
             ) {
                 Text(
                     text = accountModel.title ?: "",
-                    style = MaterialTheme.typography.headlineSmall.merge(
-                        TextStyle(
-                            fontSize = 16.sp
-                        )
-                    )
+                    style = IcostTypography.BillName
                 )
 
                 RenderUserName(accountModel)
@@ -146,7 +158,8 @@ fun Account(
             ) {
                 Icon(
                     painter = rememberVectorPainter(image = Icons.TwoTone.ContentCopy),
-                    contentDescription = "复制到剪贴板"
+                    contentDescription = "复制到剪贴板",
+                    tint = IcostColors.TextSecondary
                 )
             }
         }

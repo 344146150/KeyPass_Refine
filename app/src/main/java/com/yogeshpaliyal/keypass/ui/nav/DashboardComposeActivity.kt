@@ -1,23 +1,34 @@
 package com.yogeshpaliyal.keypass.ui.nav
 
 import android.os.Bundle
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Alignment
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
@@ -142,26 +153,58 @@ fun Dashboard(viewModel: BottomNavViewModel = androidx.lifecycle.viewmodel.compo
     onDispose { dispatch(UpdateContextAction(null)) }
   }
 
-  Scaffold(bottomBar = { KeyPassBottomBar(viewModel) }, modifier = Modifier.safeDrawingPadding()) {
-      paddingValues ->
-    Surface(modifier = Modifier.padding(paddingValues)) {
-      CurrentPage()
+  val showGeneratePanelState = remember { mutableStateOf(false) }
 
-      DashboardBottomSheet(viewModel)
+  Box(modifier = Modifier.fillMaxSize()) {
+    CurrentPage(showGeneratePasswordPanel = showGeneratePanelState.value)
+
+    DashboardBottomSheet(viewModel)
+
+    Box(modifier = Modifier.align(Alignment.BottomCenter)) {
+      KeyPassBottomBar(
+          viewModel = viewModel,
+          showGeneratePasswordPanel = showGeneratePanelState.value,
+          onToggleGeneratePasswordPanel = {
+            showGeneratePanelState.value = !showGeneratePanelState.value
+          }
+      )
     }
   }
 }
 
 @Composable
-fun CurrentPage() {
+fun CurrentPage(showGeneratePasswordPanel: Boolean = false) {
   val currentScreen by selectState<KeyPassState, KeyPassState> { this }
 
   //    val currentDialog by selectState<KeyPassState, DialogState?> { this.dialog }
 
-  currentScreen.currentScreen.let {
-    when (it) {
+  AnimatedContent(
+      targetState = currentScreen.currentScreen,
+      transitionSpec = {
+        val entering = if (targetState is AccountDetailState) {
+          slideInVertically(
+              animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
+          ) { fullHeight -> fullHeight } + fadeIn(animationSpec = tween(150))
+        } else {
+          fadeIn(animationSpec = tween(220))
+        }
+        val exiting = if (initialState is AccountDetailState) {
+          slideOutVertically(
+              animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
+          ) { fullHeight -> fullHeight } + fadeOut(animationSpec = tween(120))
+        } else {
+          fadeOut(animationSpec = tween(220))
+        }
+        entering togetherWith exiting
+      },
+      label = "dashboardPageTransition"
+  ) { screen ->
+    when (screen) {
       is HomeState -> {
-        Homepage(homeState = it)
+        Homepage(
+            homeState = screen,
+            showGeneratePasswordPanel = showGeneratePasswordPanel
+        )
       }
 
       is SettingsState -> {
@@ -169,26 +212,26 @@ fun CurrentPage() {
       }
 
       is AccountDetailState -> {
-        AccountDetailPage(it.accountId)
+        AccountDetailPage(screen.accountId)
       }
 
       is AuthState -> {
-        AuthScreen(it)
+        AuthScreen(screen)
       }
 
       is BackupScreenState -> {
-        BackupScreen(state = it)
+        BackupScreen(state = screen)
       }
 
       is ChangeAppPasswordState -> {
-        ChangePassword(it)
+        ChangePassword(screen)
       }
 
       is ChangeDefaultPasswordLengthState -> {
         ChangeDefaultPasswordLengthScreen()
       }
 
-      is BackupImporterState -> BackupImporter(state = it)
+      is BackupImporterState -> BackupImporter(state = screen)
       is AboutState -> AboutScreen()
       is PasswordGeneratorState -> GeneratePasswordScreen()
       is ChangeAppHintState -> PasswordHintScreen()

@@ -1,6 +1,7 @@
 package com.yogeshpaliyal.keypass.ui.settings
 
 import android.content.Intent
+import android.content.Context
 import android.os.Build
 import android.provider.Settings
 import androidx.biometric.BiometricManager
@@ -8,29 +9,27 @@ import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG
 import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.rounded.Feedback
 import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.material.icons.rounded.LockReset
+import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Password
 import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -39,12 +38,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import com.yogeshpaliyal.common.utils.email
 import com.yogeshpaliyal.common.utils.enableAutoFillService
 import com.yogeshpaliyal.common.utils.isAutoFillServiceEnabled
@@ -54,9 +58,14 @@ import com.yogeshpaliyal.common.utils.setUserSettings
 import com.yogeshpaliyal.keypass.BuildConfig
 import com.yogeshpaliyal.keypass.MyApplication
 import com.yogeshpaliyal.keypass.R
-import com.yogeshpaliyal.keypass.ui.commonComponents.PreferenceItem
 import com.yogeshpaliyal.keypass.ui.generate.ui.components.DEFAULT_PASSWORD_LENGTH
 import com.yogeshpaliyal.keypass.ui.nav.LocalUserSettings
+import com.yogeshpaliyal.keypass.ui.style.IcostColors
+import com.yogeshpaliyal.keypass.ui.style.IcostSearchField
+import com.yogeshpaliyal.keypass.ui.style.IcostSettingsCapsule
+import com.yogeshpaliyal.keypass.ui.style.IcostSettingsColors
+import com.yogeshpaliyal.keypass.ui.style.IcostChevron
+import com.yogeshpaliyal.keypass.ui.style.IcostSwitch
 import com.yogeshpaliyal.keypass.ui.redux.actions.Action
 import com.yogeshpaliyal.keypass.ui.redux.actions.IntentNavigation
 import com.yogeshpaliyal.keypass.ui.redux.actions.NavigationAction
@@ -285,167 +294,203 @@ fun MySettingCompose() {
     }
   }
 
-  Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-    // Search bar
-    OutlinedTextField(
-      value = searchQuery,
-      onValueChange = { searchQuery = it },
-      modifier = Modifier.fillMaxWidth().padding(16.dp),
-      placeholder = { Text(text = "搜索设置...") },
-      leadingIcon = { Icon(Icons.Filled.Search, contentDescription = "搜索") },
-      singleLine = true,
-      shape = MaterialTheme.shapes.medium
+  @Composable
+  fun IcostSectionLabel(text: String) {
+    Text(
+      text = text,
+      modifier = Modifier.padding(start = 28.dp, top = 18.dp, bottom = 8.dp),
+      style = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.Medium,
+        fontSize = 13.sp,
+        color = IcostColors.TextSecondary
+      )
     )
+  }
 
-    // Security section
-    Card(
-      modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-      colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
-    ) {
-      Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-      ) {
-        Text(
-          text = context.getString(R.string.security),
-          style = MaterialTheme.typography.titleMedium,
-          color = MaterialTheme.colorScheme.primary
-        )
-        IconButton(onClick = { isSecurityExpanded = !isSecurityExpanded }) {
-          Icon(
-            imageVector = if (isSecurityExpanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
-            contentDescription = if (isSecurityExpanded) "Collapse" else "Expand"
-          )
-        }
+  @Composable
+  fun IcostSettingsRow(preference: SettingsPreference) {
+    val title = context.getString(preference.titleRes)
+    val summary = preference.summaryRes?.let { context.getString(it) } ?: preference.summaryStr
+
+    val iconPainter = preference.iconRes as? Painter
+    val iconVector = preference.iconRes as? ImageVector
+      ?: when {
+        preference.type == PreferenceType.AUTO_FILL -> Icons.Rounded.Key
+        preference.titleRes == R.string.change_password_length -> Icons.Rounded.LockReset
+        preference.titleRes == R.string.validate_keyphrase -> Icons.Rounded.Key
+        else -> Icons.Outlined.Info
       }
-      
-      if (isSecurityExpanded) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-          filteredSecuritySettings.value.forEach { preference ->
-            when (preference.type) {
-              PreferenceType.NORMAL -> {
-                PreferenceItem(
-                  painter = preference.iconRes as? androidx.compose.ui.graphics.painter.Painter,
-                  icon = preference.iconRes as? androidx.compose.ui.graphics.vector.ImageVector,
-                  title = preference.titleRes,
-                  summary = preference.summaryRes,
-                  summaryStr = preference.summaryStr,
-                  onClickItem = preference.onClick
-                )
-              }
-              PreferenceType.AUTO_FILL -> {
-                val autoFillClick = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                  {
-                    (context.applicationContext as? MyApplication)?.knownActivityLaunchTriggered()
-                    context.enableAutoFillService()
-                  }
-                } else null
-                
-                PreferenceItem(
-                  title = preference.titleRes,
-                  summary = preference.summaryRes,
-                  onClickItem = autoFillClick
-                )
-              }
-              PreferenceType.BIOMETRIC -> {
-                PreferenceItem(
-                  title = preference.titleRes,
-                  summary = preference.summaryRes,
-                  icon = preference.iconRes as? androidx.compose.ui.graphics.vector.ImageVector
-                ) {
-                  when (canAuthenticate) {
-                    BiometricManager.BIOMETRIC_SUCCESS -> {
-                      coroutineScope.launch {
-                        context.setBiometricEnable(!isBiometricEnable)
-                        isBiometricEnable = !isBiometricEnable
-                      }
+    val tint = when {
+      preference.type == PreferenceType.BIOMETRIC ||
+        preference.type == PreferenceType.AUTO_DISABLE_BIOMETRIC -> IcostSettingsColors.IconGreen
+      preference.type == PreferenceType.AUTO_LOCK -> IcostSettingsColors.IconOrange
+      preference.type == PreferenceType.AUTO_FILL -> IcostSettingsColors.IconBlue
+      preference.titleRes == R.string.change_app_password ||
+        preference.titleRes == R.string.app_password_hint ||
+        preference.titleRes == R.string.about_us -> IcostSettingsColors.IconPurple
+      preference.titleRes == R.string.change_password_length -> IcostSettingsColors.IconOrange
+      preference.titleRes == R.string.validate_keyphrase ||
+        preference.titleRes == R.string.share -> IcostSettingsColors.IconGreen
+      else -> IcostSettingsColors.IconBlue
+    }
+
+    when (preference.type) {
+      PreferenceType.NORMAL -> {
+        IcostSettingsCapsule(
+          iconTint = tint,
+          icon = iconVector,
+          iconPainter = iconPainter,
+          title = title,
+          summary = summary,
+          trailing = { IcostChevron() },
+          onClick = preference.onClick
+        )
+      }
+
+      PreferenceType.AUTO_FILL -> {
+        IcostSettingsCapsule(
+          iconTint = tint,
+          icon = iconVector,
+          iconPainter = iconPainter,
+          title = title,
+          summary = summary,
+          trailing = { IcostChevron() },
+          onClick = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            {
+              (context.applicationContext as? MyApplication)?.knownActivityLaunchTriggered()
+              context.enableAutoFillService()
+            }
+          } else null
+        )
+      }
+
+      PreferenceType.BIOMETRIC -> {
+        IcostSettingsCapsule(
+          iconTint = tint,
+          icon = iconVector,
+          iconPainter = iconPainter,
+          title = title,
+          summary = summary,
+          trailing = {
+            IcostSwitch(
+              checked = isBiometricEnable,
+              onCheckedChange = {
+                when (canAuthenticate) {
+                  BiometricManager.BIOMETRIC_SUCCESS -> {
+                    coroutineScope.launch {
+                      context.setBiometricEnable(!isBiometricEnable)
+                      isBiometricEnable = !isBiometricEnable
                     }
-                    BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED -> {
-                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                        val enrollIntent = Intent(Settings.ACTION_BIOMETRIC_ENROLL).apply {
-                          putExtra(
-                            Settings.EXTRA_BIOMETRIC_AUTHENTICATORS_ALLOWED,
-                            BIOMETRIC_STRONG or DEVICE_CREDENTIAL
-                          )
-                        }
-                        context.startActivity(enrollIntent)
-                      } else {
-                        dispatchAction(ToastAction(R.string.password_set_from_settings))
+                  }
+                  BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED -> {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                      val enrollIntent = Intent(Settings.ACTION_BIOMETRIC_ENROLL).apply {
+                        putExtra(
+                          Settings.EXTRA_BIOMETRIC_AUTHENTICATORS_ALLOWED,
+                          BIOMETRIC_STRONG or DEVICE_CREDENTIAL
+                        )
                       }
+                      context.startActivity(enrollIntent)
+                    } else {
+                      dispatchAction(ToastAction(R.string.password_set_from_settings))
                     }
                   }
                 }
               }
-              PreferenceType.AUTO_LOCK -> {
-                PreferenceItem(
-                  title = preference.titleRes,
-                  summary = preference.summaryRes,
-                  icon = preference.iconRes as? androidx.compose.ui.graphics.vector.ImageVector
-                ) {
+            )
+          }
+        )
+      }
+
+      PreferenceType.AUTO_LOCK -> {
+        IcostSettingsCapsule(
+          iconTint = tint,
+          icon = iconVector,
+          iconPainter = iconPainter,
+          title = title,
+          summary = summary,
+          trailing = {
+            IcostSwitch(
+              checked = userSettings.autoLockEnabled == true,
+              onCheckedChange = {
+                coroutineScope.launch {
+                  context.setUserSettings(
+                    userSettings.copy(autoLockEnabled = userSettings.autoLockEnabled == false)
+                  )
+                }
+              }
+            )
+          }
+        )
+      }
+
+      PreferenceType.AUTO_DISABLE_BIOMETRIC -> {
+        if (preference.isVisible) {
+          IcostSettingsCapsule(
+            iconTint = tint,
+            icon = iconVector,
+            iconPainter = iconPainter,
+            title = title,
+            summary = summary,
+            trailing = {
+              IcostSwitch(
+                checked = userSettings.biometricLoginTimeoutEnable == true,
+                onCheckedChange = {
                   coroutineScope.launch {
-                    context.setUserSettings(
-                      userSettings.copy(autoLockEnabled = userSettings.autoLockEnabled == false)
+                    context.setBiometricLoginTimeoutEnable(
+                      userSettings.biometricLoginTimeoutEnable != true
                     )
                   }
                 }
-              }
-              PreferenceType.AUTO_DISABLE_BIOMETRIC -> {
-                if (preference.isVisible) {
-                  PreferenceItem(
-                    title = preference.titleRes,
-                    summary = preference.summaryRes,
-                    icon = preference.iconRes as? androidx.compose.ui.graphics.vector.ImageVector
-                  ) {
-                    coroutineScope.launch {
-                      context.setBiometricLoginTimeoutEnable(
-                        userSettings.biometricLoginTimeoutEnable != true
-                      )
-                    }
-                  }
-                }
-              }
+              )
             }
-          }
-        }
-      }
-    }
-
-    // Help section
-    Card(
-      modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-      colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
-    ) {
-      Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-      ) {
-        Text(
-          text = context.getString(R.string.help),
-          style = MaterialTheme.typography.titleMedium,
-          color = MaterialTheme.colorScheme.primary
-        )
-        IconButton(onClick = { isHelpExpanded = !isHelpExpanded }) {
-          Icon(
-            imageVector = if (isHelpExpanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
-            contentDescription = if (isHelpExpanded) "Collapse" else "Expand"
           )
         }
       }
-      
-      if (isHelpExpanded) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-          filteredHelpSettings.value.forEach { preference ->
-            PreferenceItem(
-              painter = preference.iconRes as? androidx.compose.ui.graphics.painter.Painter,
-              icon = preference.iconRes as? androidx.compose.ui.graphics.vector.ImageVector,
-              title = preference.titleRes,
-              summary = preference.summaryRes,
-              onClickItem = preference.onClick
-            )
-          }
-        }
+    }
+  }
+
+  Column(
+    modifier = Modifier
+      .fillMaxSize()
+      .windowInsetsPadding(WindowInsets.statusBars)
+      .background(IcostColors.PageBackground)
+      .verticalScroll(rememberScrollState())
+  ) {
+    // Search bar
+    IcostSearchField(
+      modifier = Modifier
+        .fillMaxWidth()
+        .padding(horizontal = 16.dp, vertical = 12.dp),
+      value = searchQuery,
+      onValueChange = { searchQuery = it },
+      placeholder = "搜索设置..."
+    )
+
+    IcostSectionLabel(text = context.getString(R.string.security))
+
+    Column(
+      modifier = Modifier
+        .fillMaxWidth()
+        .padding(horizontal = 16.dp),
+      verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+      filteredSecuritySettings.value.forEach { preference ->
+        IcostSettingsRow(preference = preference)
+      }
+    }
+
+    IcostSectionLabel(text = context.getString(R.string.help))
+
+    Column(
+      modifier = Modifier
+        .fillMaxWidth()
+        .padding(horizontal = 16.dp),
+      verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+      filteredHelpSettings.value.forEach { preference ->
+        IcostSettingsRow(preference = preference)
       }
     }
 

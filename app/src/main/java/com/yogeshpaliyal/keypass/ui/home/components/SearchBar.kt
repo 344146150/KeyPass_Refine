@@ -2,21 +2,27 @@ package com.yogeshpaliyal.keypass.ui.home.components
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Sort
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.unit.dp
+import com.yogeshpaliyal.keypass.ui.style.IcostColors
+import com.yogeshpaliyal.keypass.ui.style.IcostSearchField
 import com.yogeshpaliyal.keypass.ui.home.SortingField
 import com.yogeshpaliyal.keypass.ui.home.SortingOrder
 
@@ -26,44 +32,47 @@ fun SearchBar(
     updateKeyword: (keyword: String) -> Unit,
     updateSorting: (SortingField, SortingOrder) -> Unit
 ) {
-    val (isMenuVisible, setMenuVisible) = rememberSaveable { mutableStateOf(false) }
+    var isMenuVisible by rememberSaveable { mutableStateOf(false) }
 
-    OutlinedTextField(
+    IcostSearchField(
         modifier = Modifier
-            .fillMaxWidth(1f)
-            .padding(16.dp),
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
         value = keyword ?: "",
-        placeholder = {
-            Text(text = "搜索账号")
-        },
         onValueChange = { newValue ->
             updateKeyword(newValue)
         },
-        trailingIcon = {
-            Row {
-                AnimatedVisibility(keyword.isNullOrBlank().not()) {
-                    IconButton(onClick = { updateKeyword("") }) {
-                        Icon(
-                            painter = rememberVectorPainter(image = Icons.Rounded.Close),
-                            contentDescription = ""
-                        )
-                    }
-                }
-
-                IconButton(onClick = {
-                    setMenuVisible(!isMenuVisible)
-                }) {
-                    Icon(
-                        painter = rememberVectorPainter(image = Icons.Rounded.Sort),
-                        contentDescription = ""
-                    )
-                }
-            }
-
-            SortingMenu(isMenuVisible, setMenuVisible) { sortingField, order ->
-                updateSorting(sortingField, order)
-                setMenuVisible(false)
+        placeholder = "输入关键词"
+    ) {
+        AnimatedVisibility(keyword.isNullOrBlank().not()) {
+            IconButton(
+                modifier = Modifier.size(28.dp),
+                onClick = { updateKeyword("") }
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Close,
+                    contentDescription = "清空关键词",
+                    modifier = Modifier.size(18.dp),
+                    tint = IcostColors.TextSecondary
+                )
             }
         }
-    )
+
+        IconButton(
+            modifier = Modifier.size(28.dp),
+            onClick = { isMenuVisible = !isMenuVisible }
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Sort,
+                contentDescription = "排序",
+                modifier = Modifier.size(18.dp),
+                tint = IcostColors.TextSecondary
+            )
+        }
+
+        SortingMenu(isMenuVisible, { isMenuVisible = it }) { sortingField, order ->
+            updateSorting(sortingField, order)
+            isMenuVisible = false
+        }
+    }
 }
