@@ -7,6 +7,10 @@ import android.provider.MediaStore
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -28,6 +32,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -36,6 +41,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -61,6 +67,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -76,6 +83,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -92,17 +100,13 @@ import com.yogeshpaliyal.keypass.ui.redux.actions.GoBackAction
 import com.yogeshpaliyal.keypass.ui.redux.actions.NavigationAction
 import com.yogeshpaliyal.keypass.ui.redux.actions.ToastAction
 import com.yogeshpaliyal.keypass.ui.redux.states.AccountDetailState
-import com.yogeshpaliyal.keypass.ui.style.GlassBackdrop
 import com.yogeshpaliyal.keypass.ui.style.GlassChip
-import com.yogeshpaliyal.keypass.ui.style.GlassColors
 import com.yogeshpaliyal.keypass.ui.style.GlassDisclosureChip
 import com.yogeshpaliyal.keypass.ui.style.GlassIconButton
-import com.yogeshpaliyal.keypass.ui.style.GlassPanel
 import com.yogeshpaliyal.keypass.ui.style.GlassPrimaryButton
+import com.yogeshpaliyal.keypass.ui.style.softShadow
 import com.yogeshpaliyal.keypass.ui.style.GlassSection
-import com.yogeshpaliyal.keypass.ui.style.GlassShapes
 import com.yogeshpaliyal.keypass.ui.style.GlassTextField
-import com.yogeshpaliyal.keypass.ui.style.GlassType
 import com.yogeshpaliyal.keypass.ui.style.providerLabel
 import org.reduxkotlin.compose.rememberDispatcher
 import java.io.File
@@ -112,6 +116,9 @@ import java.net.MalformedURLException
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.yogeshpaliyal.keypass.ui.style.Palette
+import com.yogeshpaliyal.keypass.ui.style.Shapes
+import com.yogeshpaliyal.keypass.ui.style.Type
 
 /*
 * @author Yogesh Paliyal
@@ -121,11 +128,19 @@ import java.util.Locale
 */
 
 /**
+ * 账户新建 / 编辑页的卡片圆角。
+ *
+ * 28dp 与「互联」右栏卡片同值：两处都是"从页面底色上浮起来的一块白"，
+ * 圆角一致才不会在切页时觉得是两套设计。
+ */
+private val DetailCardShape = RoundedCornerShape(28.dp)
+
+/**
  * 账户新建 / 编辑页。
  *
  * 两种形态：
- * - 完整形态（provider 为 null）：账户 / 密码与密钥 / 链接 / 更多
- * - compact 形态（provider 非空，从「互联」进入）：只有账号与密码
+ * - 完整形态（provider 为 null）：账户 / 密码与密钥 / 链接到互联账户 / 更多
+ * - compact 形态（provider 非空，从「互联」进入）：只有账号与密码，且不提供链接入口
  */
 @Composable
 fun AccountDetailPage(
@@ -150,8 +165,8 @@ fun AccountDetailPage(
     // 已经存在的账户（id 非空）始终走完整编辑页，否则标签、备注等信息没法维护。
     val compact = provider != null && id == null
 
-    LaunchedEffect(accountModel.provider, accountModel.id) {
-        viewModel.loadLinkedAccounts(accountModel.provider, accountModel.id)
+    LaunchedEffect(accountModel.id) {
+        viewModel.loadLinkedAccounts(accountModel.id)
     }
 
     val goBack: () -> Unit = {
@@ -190,9 +205,27 @@ fun AccountDetailPage(
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        GlassBackdrop()
+    // 进场：整张卡片从下方 20dp 推到位置并淡入，和互联页卡片的"切入"是同一套语言
+    var cardEntered by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { cardEntered = true }
+    val cardAlpha by animateFloatAsState(
+        targetValue = if (cardEntered) 1f else 0f,
+        animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
+        label = "detailCardAlpha"
+    )
+    val cardOffset by animateDpAsState(
+        targetValue = if (cardEntered) 0.dp else 20.dp,
+        animationSpec = tween(durationMillis = 360, easing = FastOutSlowInEasing),
+        label = "detailCardOffset"
+    )
 
+    // 页底统一成主页的 #F7F7F7，内容是一张铺满的白卡。
+    // 原来这里是 GlassBackdrop 光斑 + 半透明奶白面板，和主页并排切页能明显看出两套色调。
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Palette.PageBackground)
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -214,49 +247,56 @@ fun AccountDetailPage(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .imePadding(),
-                contentAlignment = Alignment.Center
-            ) {
-                GlassPanel(
-                    modifier = Modifier
-                        .padding(horizontal = 20.dp)
-                        .padding(top = 12.dp, bottom = 16.dp)
-                        .fillMaxHeight()
-                        .fillMaxWidth()
-                        .widthIn(max = 480.dp)
-                ) {
-                    AccountDetailGlassContent(
-                        accountModel = accountModel,
-                        linkedAccounts = linkedAccounts,
-                        compact = compact,
-                        updateAccountModel = { newAccountModel ->
-                            viewModel.setAccountModel(newAccountModel)
-                        },
-                        copyToClipboardClicked = { value ->
-                            dispatchAction(CopyToClipboard(value))
-                        },
-                        scanClicked = { launcher.launch(it) },
-                        openLinkedAccount = { linked ->
-                            dispatchAction(
-                                NavigationAction(
-                                    AccountDetailState(
-                                        accountId = linked.id,
-                                        provider = linked.provider
-                                    )
-                                )
-                            )
-                        },
-                        onSaveClicked = {
-                            // compact 模式不填名称时用账号兜底，保证互联页卡片有标题可显示
-                            val model = if (compact && accountModel.title.isNullOrBlank()) {
-                                accountModel.copy(title = accountModel.username)
-                            } else {
-                                accountModel
-                            }
-                            viewModel.insertOrUpdate(model, goBack)
-                        }
+                    .padding(start = 12.dp, end = 12.dp, bottom = 12.dp)
+                    .imePadding()
+                    .offset(y = cardOffset)
+                    .alpha(cardAlpha)
+                    .softShadow(
+                        shape = DetailCardShape,
+                        blur = 20.dp,
+                        spread = 0.dp,
+                        offsetY = 6.dp,
+                        color = Color(0x14000000)
                     )
-                }
+                    .clip(DetailCardShape)
+                    .background(Palette.CardContainer)
+            ) {
+                AccountDetailGlassContent(
+                    accountModel = accountModel,
+                    linkedAccounts = linkedAccounts,
+                    compact = compact,
+                    // 从「互联」进来的编辑页不再提供链接入口（链接由互联页统一管理）
+                    showLinkSection = provider == null,
+                    updateAccountModel = { newAccountModel ->
+                        viewModel.setAccountModel(newAccountModel)
+                    },
+                    copyToClipboardClicked = { value ->
+                        dispatchAction(CopyToClipboard(value))
+                    },
+                    scanClicked = { launcher.launch(it) },
+                    // 点一条关联账户 = 把当前账户归到它所在的分组，不跳转到对方详情页
+                    onBindLinked = { linked ->
+                        val target = linked.provider
+                        if (!target.isNullOrBlank()) {
+                            viewModel.setAccountModel(accountModel.copy(provider = target))
+                            // 已落库的账户同时写库；未保存的新账户只改本地，保存时一起落库
+                            viewModel.setProvider(accountModel.id, target)
+                        }
+                    },
+                    onUnbind = {
+                        viewModel.setAccountModel(accountModel.copy(provider = null))
+                        viewModel.setProvider(accountModel.id, null)
+                    },
+                    onSaveClicked = {
+                        // compact 模式不填名称时用账号兜底，保证互联页卡片有标题可显示
+                        val model = if (compact && accountModel.title.isNullOrBlank()) {
+                            accountModel.copy(title = accountModel.username)
+                        } else {
+                            accountModel
+                        }
+                        viewModel.insertOrUpdate(model, goBack)
+                    }
+                )
             }
         }
 
@@ -336,14 +376,18 @@ private fun AccountDetailGlassContent(
     accountModel: AccountModel,
     linkedAccounts: List<AccountModel>,
     compact: Boolean,
+    showLinkSection: Boolean,
     updateAccountModel: (AccountModel) -> Unit,
     copyToClipboardClicked: (String) -> Unit,
     scanClicked: (Int) -> Unit,
-    openLinkedAccount: (AccountModel) -> Unit,
+    onBindLinked: (AccountModel) -> Unit,
+    onUnbind: () -> Unit,
     onSaveClicked: () -> Unit
 ) {
     val userSettings = LocalUserSettings.current
     val passwordConfig = userSettings.passwordConfig
+    // 自建站点的名字存在设置里，不是字符串资源，链接列表与标题都要用它解析
+    val sites = userSettings.customSites
 
     var passwordVisible by rememberSaveable { mutableStateOf(false) }
     val visualTransformation =
@@ -359,12 +403,14 @@ private fun AccountDetailGlassContent(
             ?: emptyList()
     }
 
-    val platformName = providerLabel(accountModel.provider)
+    // 自建站点的名字存在设置里，不是字符串资源，得一起传进去
+    val platformName = providerLabel(accountModel.provider, sites)
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
+            .padding(start = 22.dp, end = 22.dp, top = 26.dp, bottom = 10.dp)
     ) {
         Text(
             text = if (compact) {
@@ -374,7 +420,7 @@ private fun AccountDetailGlassContent(
                     id = if (accountModel.id == null) R.string.create_account else R.string.edit_account
                 )
             },
-            style = GlassType.PanelTitle
+            style = Type.PanelTitle
         )
         Spacer(modifier = Modifier.height(6.dp))
         Text(
@@ -383,7 +429,7 @@ private fun AccountDetailGlassContent(
             } else {
                 stringResource(id = R.string.detail_panel_subtitle)
             },
-            style = GlassType.PanelSubtitle
+            style = Type.PanelSubtitle
         )
 
         Spacer(modifier = Modifier.height(26.dp))
@@ -552,45 +598,67 @@ private fun AccountDetailGlassContent(
 
             Spacer(modifier = Modifier.height(22.dp))
 
-            // 链接：胶囊 + 下拉箭头，展开后是同一平台下的其他账户
-            GlassSection(title = stringResource(id = R.string.detail_section_links)) {
-                GlassDisclosureChip(
-                    text = if (accountModel.provider.isNullOrBlank()) {
-                        stringResource(id = R.string.detail_link_unlinked)
-                    } else {
-                        platformName
-                    },
-                    expanded = linkExpanded,
-                    icon = Icons.Rounded.Link,
-                    onClick = { linkExpanded = !linkExpanded }
-                )
+            // 链接：只在主页进入的完整编辑页出现；从「互联」进入的编辑页不提供
+            if (showLinkSection) {
+                Spacer(modifier = Modifier.height(22.dp))
 
-                AnimatedVisibility(
-                    visible = linkExpanded,
-                    enter = expandVertically() + fadeIn(),
-                    exit = shrinkVertically() + fadeOut()
-                ) {
-                    if (linkedAccounts.isEmpty()) {
-                        Text(
-                            text = if (accountModel.provider.isNullOrBlank()) {
-                                stringResource(id = R.string.detail_link_hint)
+                GlassSection(title = stringResource(id = R.string.detail_section_links)) {
+                    val unbound = accountModel.provider.isNullOrBlank()
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        GlassDisclosureChip(
+                            text = if (unbound) {
+                                stringResource(id = R.string.detail_link_unlinked)
                             } else {
-                                stringResource(id = R.string.detail_link_only_self)
+                                stringResource(id = R.string.detail_link_bound, platformName)
                             },
-                            style = GlassType.FieldLabel
+                            expanded = linkExpanded,
+                            icon = Icons.Rounded.Link,
+                            onClick = { linkExpanded = !linkExpanded }
                         )
-                    } else {
-                        FlowRow(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            linkedAccounts.forEach { linked ->
-                                GlassChip(
-                                    text = listOfNotNull(linked.title, linked.username)
-                                        .joinToString(" · "),
-                                    onClick = { openLinkedAccount(linked) }
+                        // 已绑定就给一条撤销路径：不然只有删站点才能解绑
+                        if (!unbound) {
+                            GlassChip(
+                                text = stringResource(id = R.string.detail_link_unbind),
+                                icon = Icons.Rounded.Close,
+                                onClick = onUnbind
+                            )
+                        }
+                    }
+
+                    AnimatedVisibility(
+                        visible = linkExpanded,
+                        enter = expandVertically() + fadeIn(),
+                        exit = shrinkVertically() + fadeOut()
+                    ) {
+                        if (linkedAccounts.isEmpty()) {
+                            Text(
+                                text = stringResource(id = R.string.detail_link_empty_all),
+                                style = Type.FieldLabel
+                            )
+                        } else {
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = stringResource(id = R.string.detail_link_tap_to_bind),
+                                    style = Type.FieldLabel
                                 )
+                                linkedAccounts.forEach { linked ->
+                                    // 只列名称与账号，密码这类敏感字段不在这里出现；
+                                    // 平台名做行尾灰字，避免跨平台重名时分不清
+                                    LinkAccountRow(
+                                        title = linked.title?.takeIf { it.isNotBlank() }
+                                            ?: linked.username.orEmpty(),
+                                        username = linked.username.orEmpty(),
+                                        platform = providerLabel(linked.provider, sites),
+                                        onClick = { onBindLinked(linked) }
+                                    )
+                                }
                             }
                         }
                     }
@@ -693,7 +761,7 @@ private fun SmallIconAction(
             imageVector = icon,
             contentDescription = contentDescription,
             modifier = Modifier.size(17.dp),
-            tint = GlassColors.TextSecondary
+            tint = Palette.TextSecondary
         )
     }
 }
@@ -707,7 +775,7 @@ private fun QrCodeDialog(imageBitmap: ImageBitmap?, onDismiss: () -> Unit) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Color.White, GlassShapes.PanelCorner)
+                .background(Color.White, Shapes.PanelCorner)
                 .padding(24.dp)
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -717,7 +785,7 @@ private fun QrCodeDialog(imageBitmap: ImageBitmap?, onDismiss: () -> Unit) {
                         fontFamily = FontFamily.SansSerif,
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp,
-                        color = GlassColors.TextPrimary
+                        color = Palette.TextPrimary
                     )
                 )
                 Spacer(modifier = Modifier.height(16.dp))
@@ -778,5 +846,60 @@ private fun saveQRCodeImage(context: Context, imageBitmap: ImageBitmap, displayN
     } catch (e: Exception) {
         e.printStackTrace()
         Toast.makeText(context, "下载二维码时出错", Toast.LENGTH_SHORT).show()
+    }
+}
+
+/**
+ * 「链接」里的一行关联账户。
+ *
+ * 只显示名称与账号两个字段——这一栏的作用是"认出这是哪个账户"，不是查看凭据，
+ * 所以密码、TOTP 密钥都不出现。平台名降级成行尾灰字：跨平台混排时，
+ * 两个都叫"工作号"的账户去掉平台名就分不清了。
+ */
+@Composable
+private fun LinkAccountRow(
+    title: String,
+    username: String,
+    platform: String,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(Shapes.ListItem)
+            .background(Palette.FieldFill)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium,
+                color = Palette.TextPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (username.isNotBlank() && username != title) {
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = username,
+                    fontSize = 12.sp,
+                    color = Palette.TextSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+        if (platform.isNotBlank()) {
+            Spacer(modifier = Modifier.width(10.dp))
+            Text(
+                text = platform,
+                fontSize = 10.5.sp,
+                color = Palette.TextTertiary,
+                maxLines = 1
+            )
+        }
     }
 }

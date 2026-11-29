@@ -26,7 +26,7 @@ dependencyResolutionManagement {
 
 rootProject.name = "KeyPass"
 include(":app")
-include(":shared")
+// include(":shared")  已无任何模块依赖，移除以免每次构建白编译一个 KMP 空壳
 include(":common")
 //include(":desktop")
 include(":baselineprofile")

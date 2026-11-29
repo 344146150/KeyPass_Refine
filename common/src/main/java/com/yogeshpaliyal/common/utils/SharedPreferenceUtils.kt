@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.yogeshpaliyal.common.data.DEFAULT_PASSWORD_LENGTH
 import com.yogeshpaliyal.common.data.PasswordConfig
+import com.yogeshpaliyal.common.data.CustomSite
 import com.yogeshpaliyal.common.data.UserSettings
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -152,11 +153,19 @@ suspend fun Context.updateLastPasswordLoginTime(lastPasswordLoginTime: Long?) {
     }
 }
 
+suspend fun Context.setCustomSites(sites: List<CustomSite>) {
+    getUserSettingsDataStore().updateData {
+        it.copy(customSites = sites)
+    }
+}
+
 suspend fun Context.updateLastKeyPhraseEnterTime(lastKeyPhraseEnterTime: Long?) {
     getUserSettingsDataStore().updateData {
         it.copy(lastKeyPhraseEnterTime = lastKeyPhraseEnterTime)
     }
 }
+
+/** 壁纸功能已下线，字段保留在 UserSettings 里仅为兼容旧 JSON，不再提供写入入口 */
 
 private val BACKUP_KEY = stringPreferencesKey("backup_key")
 private val BIOMETRIC_ENABLE = booleanPreferencesKey("biometric_enable")

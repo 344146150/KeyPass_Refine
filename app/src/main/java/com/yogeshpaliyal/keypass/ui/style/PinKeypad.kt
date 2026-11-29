@@ -1,8 +1,8 @@
 package com.yogeshpaliyal.keypass.ui.style
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -14,21 +14,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Backspace
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,28 +41,51 @@ import androidx.compose.ui.unit.sp
 /** 锁密码位数，全项目唯一来源 */
 const val PIN_LENGTH = 6
 
+/** 错误态颜色 */
+private val ErrorRed = Color(0xFFC2453D)
+
+/* 键位尺寸：64dp 直径 + 16dp 间距 = 224dp 键区宽，三列圆心等距。 */
+private val KeySize = 64.dp
+private val KeyGap = 16.dp
+private val KeyRowGap = 16.dp
+
 /**
  * 液体玻璃圆点条。
  *
  * - 已输入的位填充为深色实心，未输入是极淡的灰色空心圈
- * - [shakeTrigger] 每次自增会触发一次整排左右抖动，用于错误反馈
+ * - [shakeTrigger] 每次自增会触发一次整排左右抖动
+ * - [error] 为 true 时整排变红，配合抖动给出"输错了"的信号
  */
 @Composable
 fun PinDots(
     filled: Int,
     modifier: Modifier = Modifier,
     length: Int = PIN_LENGTH,
-    shakeTrigger: Int = 0
+    shakeTrigger: Int = 0,
+    error: Boolean = false
 ) {
     val offsetX = remember { Animatable(0f) }
 
     LaunchedEffect(shakeTrigger) {
         if (shakeTrigger == 0) return@LaunchedEffect
-        val step = 12f
-        listOf(step, -step, step * 0.7f, -step * 0.7f, step * 0.35f, 0f).forEach { target ->
-            offsetX.animateTo(target, tween(durationMillis = 55))
+        // 6 段等比衰减，收尾更稳
+        listOf(10f, -10f, 7f, -7f, 4f, 0f).forEach { target ->
+            offsetX.animateTo(target, tween(durationMillis = 45))
         }
     }
+
+    val filledColor by animateColorAsState(
+        targetValue = if (error) ErrorRed else Palette.TextPrimary,
+        animationSpec = tween(durationMillis = 200),
+        label = "pinDotColor"
+    )
+    val emptyColor by animateColorAsState(
+        targetValue = if (error) ErrorRed.copy(alpha = 0.45f) else Color(0x336B7280),
+        animationSpec = tween(durationMillis = 200),
+        label = "pinDotEmptyColor"
+    )
+    // 错误时点略微胀大，让"错"这个信号更硬
+    val dotScale = if (error) 1.04f else 1f
 
     Row(
         modifier = modifier.graphicsLayer { translationX = offsetX.value },
@@ -77,12 +96,9 @@ fun PinDots(
             val isFilled = index < filled
             Box(
                 modifier = Modifier
-                    .size(if (isFilled) 14.dp else 13.dp)
+                    .size((if (isFilled) 14.dp else 13.dp) * dotScale)
                     .clip(CircleShape)
-                    .background(
-                        if (isFilled) GlassColors.TextPrimary
-                        else Color(0x336B7280)
-                    )
+                    .background(if (isFilled) filledColor else emptyColor)
             )
         }
     }
@@ -91,78 +107,44 @@ fun PinDots(
 /**
  * PIN 数字键盘。
  *
- * 视觉是圆形液体玻璃：半透灰白底 + 顶部受光渐变 + 左上柔光点，无边框，按下缩到 0.94。
- * 键盘本身不持有状态，只把按键事件抛出去，创建 / 确认 / 登录三个场景共用。
+ * 3×4 固定网格：前三行 1-9，第四行只有 0（左右留空，保持三列节奏）。
+ * 右侧删除键已按需求移除。
+ *
+ * 视觉是圆形液体玻璃：半透灰白底 + 顶部受光渐变 + 左上柔光点，无边框。
+ * 按下先下压到 0.92，松手弹到 1.03 再回落 1.0——压下去再弹回来，不是单纯缩小。
  */
 @Composable
 fun PinKeypad(
     onDigit: (Char) -> Unit,
-    onBackspace: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true
 ) {
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .widthIn(max = 280.dp),
+        modifier = modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         listOf("123", "456", "789").forEach { row ->
-            PinKeyRow(
-                keys = row.toList(),
-                onDigit = onDigit,
-                enabled = enabled
-            )
-            Spacer(modifier = Modifier.height(14.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(KeyGap)) {
+                row.forEach { digit ->
+                    PinKey(
+                        enabled = enabled,
+                        onClick = { onDigit(digit) }
+                    ) {
+                        PinKeyLabel(digit.toString())
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(KeyRowGap))
         }
 
-        Row(modifier = Modifier.fillMaxWidth()) {
-            // 左下留空，保持 3 列节奏
-            Spacer(modifier = Modifier.weight(1f))
-            PinKey(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = 7.dp),
-                enabled = enabled,
-                onClick = { onDigit('0') }
-            ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(KeyGap)) {
+            // 左下留空，与上面两列同宽，保证 0 居中
+            Box(modifier = Modifier.size(KeySize))
+            PinKey(enabled = enabled, onClick = { onDigit('0') }) {
                 PinKeyLabel("0")
             }
-            PinKey(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = 7.dp),
-                enabled = enabled,
-                onClick = onBackspace
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Backspace,
-                    contentDescription = "删除",
-                    tint = GlassColors.TextSecondary,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun PinKeyRow(
-    keys: List<Char>,
-    onDigit: (Char) -> Unit,
-    enabled: Boolean
-) {
-    Row(modifier = Modifier.fillMaxWidth()) {
-        keys.forEach { key ->
-            PinKey(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = 7.dp),
-                enabled = enabled,
-                onClick = { onDigit(key) }
-            ) {
-                PinKeyLabel(key.toString())
-            }
+            // 右下留空：原删除键的位置，现在按需求取消
+            Box(modifier = Modifier.size(KeySize))
         }
     }
 }
@@ -172,38 +154,54 @@ private fun PinKeyLabel(text: String) {
     Text(
         text = text,
         fontFamily = FontFamily.SansSerif,
-        fontSize = 26.sp,
+        fontSize = 22.sp,
         fontWeight = FontWeight.Medium,
-        color = GlassColors.TextPrimary
+        color = Palette.TextPrimary
     )
 }
 
 @Composable
 private fun PinKey(
-    modifier: Modifier = Modifier,
     enabled: Boolean = true,
     onClick: () -> Unit,
     content: @Composable () -> Unit
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.94f else 1f,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "pinKeyScale"
-    )
+    val scale = remember { Animatable(1f) }
+    var initialized by remember { mutableStateOf(false) }
+
+    LaunchedEffect(pressed) {
+        // 首帧不弹，否则整块键盘一进来就抖一下
+        if (!initialized) {
+            initialized = true
+            if (!pressed) return@LaunchedEffect
+        }
+        if (pressed) {
+            scale.animateTo(0.92f, tween(durationMillis = 110))
+        } else {
+            scale.animateTo(1.03f, tween(durationMillis = 90))
+            scale.animateTo(
+                targetValue = 1f,
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                    stiffness = Spring.StiffnessMedium
+                )
+            )
+        }
+    }
 
     Box(
-        modifier = modifier
-            .aspectRatio(1f)
+        modifier = Modifier
+            .size(KeySize)
             .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
+                scaleX = scale.value
+                scaleY = scale.value
                 alpha = if (enabled) 1f else 0.4f
             }
             .clip(CircleShape)
             // 底层半透灰白，和胶囊同一套 token
-            .background(GlassColors.ChipFillStrong)
+            .background(Palette.ChipFillStrong)
             // 顶部受光的竖向渐变，模拟玻璃厚度
             .background(
                 Brush.verticalGradient(

@@ -53,120 +53,6 @@ import androidx.compose.ui.unit.sp
  *
  * 低饱和、无实线边框、无硬黑阴影：所有层次靠"半透明白 + 极淡软阴影 + 大留白"拉开。
  */
-object GlassColors {
-    val TextPrimary = Color(0xFF14161B)
-    val TextSecondary = Color(0xFF6C7280)
-    val TextTertiary = Color(0xFF9AA0AC)
-
-    /** 面板底色：半透奶白 */
-    val PanelTint = Color(0xB3FFFFFF)
-    val PanelSheenTop = Color(0x5CFFFFFF)
-    val PanelSheenBottom = Color(0x0DFFFFFF)
-
-    val FieldFill = Color(0x59FFFFFF)
-
-    /**
-     * 胶囊底色。
-     *
-     * 原来是 0x66FFFFFF（纯白 40%）压在 0xB3FFFFFF 的奶白面板上，几乎看不出边界；
-     * 换成中性灰的低透明度，颜色偏冷灰、不饱和，只为了把胶囊和底区分开，不抢标题层级。
-     */
-    val ChipFill = Color(0x4A6B7280)
-    val ChipFillPressed = Color(0x5C6B7280)
-    val ChipFillStrong = Color(0x556B7280)
-    val ActionFill = Color(0x8AFFFFFF)
-
-    val Cta = Color(0xFF17191F)
-    val CtaText = Color(0xFFF7F7FA)
-
-    val BackdropTop = Color(0xFFF3F4F8)
-    val BackdropBottom = Color(0xFFE6E9F1)
-    val GlowBlue = Color(0x4D9CB9FF)
-    val GlowPeach = Color(0x40FFD7C2)
-    val GlowMint = Color(0x33C3EAD6)
-}
-
-object GlassShapes {
-    /**
-     * 面板圆角。
-     *
-     * 需求里写的是 999px，但面板本身就是竖长卡片，999 会被系统按"宽/高一半"裁剪成胶囊形，
-     * 顶部圆弧会吃掉标题区。这里取 44dp（约 132px @3x），保持"四角统一超大圆角"的观感又不裁内容。
-     * 想更圆只改这一行。
-     */
-    val PanelCorner = RoundedCornerShape(44.dp)
-    val Field = RoundedCornerShape(20.dp)
-    val Capsule = RoundedCornerShape(999.dp)
-}
-
-object GlassType {
-    val PanelTitle = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Bold,
-        fontSize = 26.sp,
-        color = GlassColors.TextPrimary,
-        letterSpacing = (-0.3).sp
-    )
-
-    val PanelSubtitle = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Normal,
-        fontSize = 13.sp,
-        color = GlassColors.TextSecondary
-    )
-
-    val SectionTitle = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Bold,
-        fontSize = 18.sp,
-        color = GlassColors.TextPrimary
-    )
-
-    val FieldLabel = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Medium,
-        fontSize = 12.sp,
-        color = GlassColors.TextSecondary,
-        letterSpacing = 0.2.sp
-    )
-
-    /** 字段名内嵌进输入框后的占位样式：比正文略淡，但不至于读不出来 */
-    val FieldPlaceholder = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Normal,
-        fontSize = 16.sp,
-        color = GlassColors.TextTertiary
-    )
-
-    val FieldValue = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Normal,
-        fontSize = 16.sp,
-        color = GlassColors.TextPrimary
-    )
-
-    val FieldHint = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Normal,
-        fontSize = 16.sp,
-        color = GlassColors.TextTertiary
-    )
-
-    val ChipText = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Medium,
-        fontSize = 13.sp,
-        color = GlassColors.TextPrimary
-    )
-
-    val CtaText = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 16.sp,
-        color = GlassColors.CtaText,
-        letterSpacing = 0.2.sp
-    )
-}
 
 /**
  * 底层柔光景深：低饱和径向光斑叠在浅色渐变上，作为磨砂面板的"背后"。
@@ -178,7 +64,7 @@ fun GlassBackdrop(modifier: Modifier = Modifier) {
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    listOf(GlassColors.BackdropTop, GlassColors.BackdropBottom)
+                    listOf(Palette.BackdropTop, Palette.BackdropBottom)
                 )
             )
     ) {
@@ -189,7 +75,7 @@ fun GlassBackdrop(modifier: Modifier = Modifier) {
             val blueCenter = Offset(w * 0.12f, h * 0.14f)
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(GlassColors.GlowBlue, Color.Transparent),
+                    colors = listOf(Palette.GlowBlue, Color.Transparent),
                     center = blueCenter,
                     radius = w * 0.95f
                 ),
@@ -200,7 +86,7 @@ fun GlassBackdrop(modifier: Modifier = Modifier) {
             val peachCenter = Offset(w * 0.92f, h * 0.30f)
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(GlassColors.GlowPeach, Color.Transparent),
+                    colors = listOf(Palette.GlowPeach, Color.Transparent),
                     center = peachCenter,
                     radius = w * 0.75f
                 ),
@@ -211,7 +97,7 @@ fun GlassBackdrop(modifier: Modifier = Modifier) {
             val mintCenter = Offset(w * 0.35f, h * 0.92f)
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(GlassColors.GlowMint, Color.Transparent),
+                    colors = listOf(Palette.GlowMint, Color.Transparent),
                     center = mintCenter,
                     radius = w * 0.85f
                 ),
@@ -230,25 +116,25 @@ fun GlassPanel(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val shape = GlassShapes.PanelCorner
+    val shape = Shapes.PanelCorner
     Box(
         modifier = modifier
-            .shadow(
-                elevation = 26.dp,
+            .softShadow(
                 shape = shape,
-                clip = false,
-                ambientColor = Color(0x10000000),
-                spotColor = Color(0x1C000000)
+                blur = 26.dp,
+                spread = 2.dp,
+                offsetY = 8.dp,
+                color = Color(0x1F000000)
             )
             .clip(shape)
-            .background(GlassColors.PanelTint)
+            .background(Palette.PanelTint)
     ) {
         Box(
             modifier = Modifier
                 .matchParentSize()
                 .background(
                     Brush.verticalGradient(
-                        listOf(GlassColors.PanelSheenTop, GlassColors.PanelSheenBottom)
+                        listOf(Palette.PanelSheenTop, Palette.PanelSheenBottom)
                     )
                 )
         )
@@ -271,7 +157,7 @@ fun GlassSection(
     content: @Composable ColumnScope.() -> Unit
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
-        Text(text = title, style = GlassType.SectionTitle)
+        Text(text = title, style = Type.SectionTitle)
         Spacer(modifier = Modifier.height(14.dp))
         Column(
             modifier = Modifier.fillMaxWidth(),
@@ -293,8 +179,8 @@ fun GlassChip(
 ) {
     Row(
         modifier = modifier
-            .clip(GlassShapes.Capsule)
-            .background(GlassColors.ChipFill)
+            .clip(Shapes.Capsule)
+            .background(Palette.ChipFill)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -304,11 +190,11 @@ fun GlassChip(
                 imageVector = icon,
                 contentDescription = null,
                 modifier = Modifier.size(14.dp),
-                tint = GlassColors.TextSecondary
+                tint = Palette.TextSecondary
             )
             Spacer(modifier = Modifier.width(6.dp))
         }
-        Text(text = text, style = GlassType.ChipText, maxLines = 1)
+        Text(text = text, style = Type.ChipText, maxLines = 1)
     }
 }
 
@@ -321,24 +207,24 @@ fun GlassPrimaryButton(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    val shape = GlassShapes.Capsule
+    val shape = Shapes.Capsule
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(56.dp)
-            .shadow(
-                elevation = 14.dp,
+            .softShadow(
                 shape = shape,
-                clip = false,
-                ambientColor = Color(0x1A000000),
-                spotColor = Color(0x24000000)
+                blur = 14.dp,
+                spread = 1.dp,
+                offsetY = 4.dp,
+                color = Color(0x26000000)
             )
             .clip(shape)
-            .background(GlassColors.Cta)
+            .background(Palette.Cta)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Text(text = text, style = GlassType.CtaText, maxLines = 1)
+        Text(text = text, style = Type.CtaText, maxLines = 1)
     }
 }
 
@@ -352,15 +238,15 @@ fun GlassIconButton(
     Box(
         modifier = modifier
             .size(42.dp)
-            .shadow(
-                elevation = 8.dp,
+            .softShadow(
                 shape = CircleShape,
-                clip = false,
-                ambientColor = Color(0x0D000000),
-                spotColor = Color(0x14000000)
+                blur = 8.dp,
+                spread = 0.dp,
+                offsetY = 2.dp,
+                color = Color(0x1A000000)
             )
             .clip(CircleShape)
-            .background(GlassColors.ActionFill)
+            .background(Palette.ActionFill)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
@@ -368,7 +254,7 @@ fun GlassIconButton(
             imageVector = icon,
             contentDescription = contentDescription,
             modifier = Modifier.size(19.dp),
-            tint = GlassColors.TextPrimary
+            tint = Palette.TextPrimary
         )
     }
 }
@@ -407,8 +293,8 @@ fun GlassTextField(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(GlassShapes.Field)
-            .background(GlassColors.FieldFill)
+            .clip(Shapes.Field)
+            .background(Palette.FieldFill)
             .padding(horizontal = 16.dp, vertical = 15.dp),
         verticalAlignment = if (singleLine) Alignment.CenterVertically else Alignment.Top
     ) {
@@ -418,10 +304,10 @@ fun GlassTextField(
             modifier = Modifier
                 .weight(1f)
                 .then(if (testTag != null) Modifier.testTag(testTag) else Modifier),
-            textStyle = GlassType.FieldValue,
+            textStyle = Type.FieldValue,
             singleLine = singleLine,
             minLines = minLines,
-            cursorBrush = SolidColor(GlassColors.TextPrimary),
+            cursorBrush = SolidColor(Palette.TextPrimary),
             visualTransformation = visualTransformation,
             keyboardOptions = keyboardOptions,
             decorationBox = { innerTextField ->
@@ -429,7 +315,7 @@ fun GlassTextField(
                     if (placeholderAlpha > 0.01f) {
                         Text(
                             text = label.ifEmpty { hint ?: "" },
-                            style = GlassType.FieldPlaceholder,
+                            style = Type.FieldPlaceholder,
                             maxLines = 1,
                             modifier = Modifier.alpha(placeholderAlpha)
                         )
@@ -461,8 +347,8 @@ fun GlassDisclosureChip(
 
     Row(
         modifier = modifier
-            .clip(GlassShapes.Capsule)
-            .background(if (expanded) GlassColors.ChipFillStrong else GlassColors.ChipFill)
+            .clip(Shapes.Capsule)
+            .background(if (expanded) Palette.ChipFillStrong else Palette.ChipFill)
             .clickable(onClick = onClick)
             .padding(start = 14.dp, end = 10.dp, top = 9.dp, bottom = 9.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -472,11 +358,11 @@ fun GlassDisclosureChip(
                 imageVector = icon,
                 contentDescription = null,
                 modifier = Modifier.size(14.dp),
-                tint = GlassColors.TextSecondary
+                tint = Palette.TextSecondary
             )
             Spacer(modifier = Modifier.width(6.dp))
         }
-        Text(text = text, style = GlassType.ChipText, maxLines = 1)
+        Text(text = text, style = Type.ChipText, maxLines = 1)
         Spacer(modifier = Modifier.width(4.dp))
         Icon(
             imageVector = Icons.Rounded.KeyboardArrowDown,
@@ -484,7 +370,7 @@ fun GlassDisclosureChip(
             modifier = Modifier
                 .size(16.dp)
                 .rotate(rotation),
-            tint = GlassColors.TextSecondary
+            tint = Palette.TextSecondary
         )
     }
 }

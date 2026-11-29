@@ -81,18 +81,19 @@ import com.yogeshpaliyal.keypass.ui.redux.states.RestoreKeyPassBackupState
 import com.yogeshpaliyal.keypass.ui.redux.states.SettingsState
 import com.yogeshpaliyal.keypass.ui.redux.states.ValidateKeyPhrase
 import com.yogeshpaliyal.keypass.ui.settings.MySettingCompose
-import com.yogeshpaliyal.keypass.ui.style.IcostColors
 import com.yogeshpaliyal.keypass.ui.style.KeyPassTheme
 import dagger.hilt.android.AndroidEntryPoint
 import org.reduxkotlin.compose.StoreProvider
 import org.reduxkotlin.compose.rememberDispatcher
 import com.yogeshpaliyal.keypass.ui.redux.selectState
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.yogeshpaliyal.keypass.ui.redux.actions.ToastActionStr
 import com.yogeshpaliyal.keypass.ui.settings.UpdateResult
 import com.yogeshpaliyal.keypass.ui.settings.checkForUpdate
 import androidx.compose.runtime.setValue
+import com.yogeshpaliyal.keypass.ui.style.Palette
 
 val LocalUserSettings = compositionLocalOf { UserSettings() }
 
@@ -110,8 +111,14 @@ class DashboardComposeActivity : AppCompatActivity() {
     setContent {
       val localUserSettings by getUserSettingsFlow().collectAsState(initial = UserSettings())
 
+      // store 必须整棵组合只建一次。
+      // 之前这里直接 KeyPassRedux.createStore()，而这段 lambda 会随 localUserSettings 重组：
+      // 首次启动写版本号、迁移旧数据、刚建完密码写密码，任意一次设置变化都会重建 store，
+      // 导航栈被打回默认的 AuthState.Login，用户刚敲的密码随之清零。
+      val store = remember { KeyPassRedux.createStore() }
+
       CompositionLocalProvider(LocalUserSettings provides localUserSettings) {
-        KeyPassTheme { StoreProvider(store = KeyPassRedux.createStore()) { Dashboard() } }
+        KeyPassTheme { StoreProvider(store = store) { Dashboard() } }
       }
 
       LaunchedEffect(
@@ -267,7 +274,7 @@ fun CurrentPage() {
         GeneratePasswordScreen(
             modifier = Modifier
                 .fillMaxSize()
-                .background(IcostColors.PageBackground)
+                .background(Palette.PageBackground)
                 .windowInsetsPadding(WindowInsets.statusBars)
                 // 作为 Tab 打开时给底部 Dock 留出空间；二级页面则不留
                 .padding(bottom = if (screen.showDock) 96.dp else 0.dp)

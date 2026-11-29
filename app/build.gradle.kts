@@ -34,8 +34,8 @@ android {
         applicationId = appPackageId
         minSdk = 23
         targetSdk = 35
-        versionCode = 2500
-        versionName = "2.5.0"
+        versionCode = 3000
+        versionName = "3.0"
 
         buildConfigField("String", "UPDATE_CHECK_URL", "\"$updateCheckUrl\"")
 
@@ -150,8 +150,6 @@ dependencies {
 
     implementation("androidx.compose.material3:material3:1.4.0-alpha14")
     implementation("androidx.compose.material3:material3-android:1.4.0-alpha14")
-
-    implementation("com.google.accompanist:accompanist-themeadapter-material3:0.36.0")
 
     implementation("androidx.appcompat:appcompat:1.7.1")
 

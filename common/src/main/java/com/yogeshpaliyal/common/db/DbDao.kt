@@ -35,6 +35,10 @@ interface DbDao {
     @Query("SELECT * FROM account WHERE provider IS NOT NULL AND provider <> '' ORDER BY title ASC")
     fun getLinkedAccounts(): LiveData<List<AccountModel>>
 
+    /** 同上的挂起版本：编辑页「链接」栏要一次拿到互联里的全部账户 */
+    @Query("SELECT * FROM account WHERE provider IS NOT NULL AND provider <> '' ORDER BY title ASC")
+    suspend fun getAllLinkedAccountsList(): List<AccountModel>
+
     /** 某个平台下的全部账户（双向链接：平台 → 账户 / 账户 → 平台） */
     @Query("SELECT * FROM account WHERE provider = :provider ORDER BY title ASC")
     suspend fun getAccountsByProvider(provider: String): List<AccountModel>

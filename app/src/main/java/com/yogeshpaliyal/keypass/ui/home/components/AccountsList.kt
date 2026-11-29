@@ -53,16 +53,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yogeshpaliyal.common.data.AccountModel
 import com.yogeshpaliyal.keypass.R
-import com.yogeshpaliyal.keypass.ui.style.GlassColors
-import com.yogeshpaliyal.keypass.ui.style.IcostColors
-import com.yogeshpaliyal.keypass.ui.style.IcostShapes
-import com.yogeshpaliyal.keypass.ui.style.IcostTypography
 import com.yogeshpaliyal.keypass.ui.redux.actions.CopyToClipboard
 import com.yogeshpaliyal.keypass.ui.redux.actions.NavigationAction
 import com.yogeshpaliyal.keypass.ui.redux.states.AccountDetailState
 import kotlinx.coroutines.delay
 import org.reduxkotlin.compose.rememberDispatcher
 import kotlin.time.Duration.Companion.seconds
+import com.yogeshpaliyal.keypass.ui.style.Palette
+import com.yogeshpaliyal.keypass.ui.style.Shapes
+import com.yogeshpaliyal.keypass.ui.style.Type
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalAnimationApi::class)
 @Composable
@@ -72,9 +71,9 @@ fun AccountsList(accounts: List<AccountModel>? = null) {
     if (accounts?.isNotEmpty() == true) {
         AnimatedContent(targetState = accounts) {
             LazyColumn(
+                // 不再自己铺页面底色：这一层以前把自定义背景整块盖住了
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(IcostColors.PageBackground)
                     .padding(horizontal = 16.dp),
                 contentPadding = PaddingValues(top = 14.dp, bottom = 100.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -113,10 +112,10 @@ fun Account(
 
     Card(
         modifier = modifier,
-        shape = IcostShapes.ListItem,
+        shape = Shapes.ListItem,
         colors = CardDefaults.cardColors(
-            containerColor = IcostColors.CardContainer,
-            contentColor = IcostColors.TextPrimary
+            containerColor = Palette.CardContainer,
+            contentColor = Palette.TextPrimary
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         onClick = { onClick(accountModel) }
@@ -150,7 +149,7 @@ fun Account(
             ) {
                 Text(
                     text = accountModel.title ?: "",
-                    style = IcostTypography.BillName
+                    style = Type.BillName
                 )
 
                 RenderUserName(accountModel)
@@ -182,7 +181,7 @@ fun Account(
                 Icon(
                     painter = rememberVectorPainter(image = Icons.TwoTone.ContentCopy),
                     contentDescription = "复制到剪贴板",
-                    tint = IcostColors.TextSecondary
+                    tint = Palette.TextSecondary
                 )
             }
         }
@@ -195,10 +194,10 @@ private fun HomeTagChip(text: String) {
         text = text,
         modifier = Modifier
             .clip(RoundedCornerShape(50))
-            .background(GlassColors.ChipFill)
+            .background(Palette.ChipFill)
             .padding(horizontal = 10.dp, vertical = 4.dp),
         fontSize = 11.sp,
-        color = IcostColors.TextSecondary,
+        color = Palette.TextSecondary,
         maxLines = 1
     )
 }

@@ -36,7 +36,7 @@ class DetailViewModel @Inject constructor(
     private val _accountModel by lazy { MutableStateFlow<AccountModel>(AccountModel()) }
     val accountModel: StateFlow<AccountModel> = _accountModel
 
-    /** 同一个互联平台下的其他账户，供编辑页「链接」栏展开使用 */
+    /** 「互联」里添加的全部账户，供编辑页「链接」栏跨站点对照 */
     private val _linkedAccounts by lazy { MutableStateFlow<List<AccountModel>>(emptyList()) }
     val linkedAccounts: StateFlow<List<AccountModel>> = _linkedAccounts
 
@@ -50,20 +50,42 @@ class DetailViewModel @Inject constructor(
         }
     }
 
-    fun loadLinkedAccounts(provider: String?, currentAccountId: Long?) {
-        if (provider.isNullOrBlank()) {
-            _linkedAccounts.value = emptyList()
-            return
-        }
+    /**
+     * 编辑页「链接」栏的数据源。
+     *
+     * 以前只查同一 provider 下的兄弟账户，用户看到的是"平台上还有谁"；
+     * 现在按需求改成「互联」里添加过的全部账户，跨站点也能互相跳转。
+     * 仍然排除当前账户自己。
+     */
+    fun loadLinkedAccounts(currentAccountId: Long?) {
         viewModelScope.launch(Dispatchers.IO) {
             _linkedAccounts.value = appDb.getDao()
-                .getAccountsByProvider(provider)
+                .getAllLinkedAccountsList()
                 .filter { it.id != currentAccountId }
         }
     }
 
     fun setAccountModel(accountModel: AccountModel) {
         _accountModel.value = accountModel
+    }
+
+    /**
+     * 只改 provider 一个字段（绑定 / 解绑）。
+     *
+     * 绑定是"把当前账户归到某个平台或站点"，不复制账户、不新建账户，
+     * 所以这里既不读也不写密码；已落库的账户立刻写库，
+     * 「互联」那边的 LiveData 会随即多一行 / 少一行，不需要手动刷新。
+     */
+    fun setProvider(accountId: Long?, provider: String?) {
+        val id = accountId ?: return
+        viewModelScope.launch {
+            val dao = appDb.getDao()
+            val current = withContext(Dispatchers.IO) { dao.getAccount(id) } ?: return@launch
+            withContext(Dispatchers.IO) {
+                dao.insertOrUpdateAccount(current.copy(provider = provider))
+            }
+            autoBackup()
+        }
     }
 
     fun deleteAccount(accountModel: AccountModel, onExecCompleted: () -> Unit) {

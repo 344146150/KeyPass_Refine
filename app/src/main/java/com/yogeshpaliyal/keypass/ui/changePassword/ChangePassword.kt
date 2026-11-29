@@ -44,11 +44,11 @@ import com.yogeshpaliyal.keypass.ui.redux.actions.GoBackAction
 import com.yogeshpaliyal.keypass.ui.redux.actions.ToastAction
 import com.yogeshpaliyal.keypass.ui.redux.states.ChangeAppPasswordState
 import com.yogeshpaliyal.keypass.ui.style.GlassBackdrop
-import com.yogeshpaliyal.keypass.ui.style.GlassColors
 import com.yogeshpaliyal.keypass.ui.style.PIN_LENGTH
 import com.yogeshpaliyal.keypass.ui.style.PinDots
 import com.yogeshpaliyal.keypass.ui.style.PinKeypad
 import org.reduxkotlin.compose.rememberTypedDispatcher
+import com.yogeshpaliyal.keypass.ui.style.Palette
 
 private const val STEP_CURRENT = 0
 private const val STEP_NEW = 1
@@ -159,7 +159,7 @@ fun ChangePassword(state: ChangeAppPasswordState) {
                 ) {
                     Text(
                         text = stringResource(id = R.string.back),
-                        color = GlassColors.TextSecondary,
+                        color = Palette.TextSecondary,
                         fontSize = 14.sp
                     )
                 }
@@ -177,7 +177,7 @@ fun ChangePassword(state: ChangeAppPasswordState) {
                                 .size(6.dp)
                                 .clip(CircleShape)
                                 .background(
-                                    if (index <= step) GlassColors.TextPrimary
+                                    if (index <= step) Palette.TextPrimary
                                     else Color(0x336B7280)
                                 )
                         )
@@ -197,7 +197,7 @@ fun ChangePassword(state: ChangeAppPasswordState) {
                     fontFamily = FontFamily.SansSerif,
                     fontWeight = FontWeight.Bold,
                     fontSize = 24.sp,
-                    color = GlassColors.TextPrimary,
+                    color = Palette.TextPrimary,
                     textAlign = TextAlign.Center
                 )
 
@@ -207,13 +207,13 @@ fun ChangePassword(state: ChangeAppPasswordState) {
                     text = stringResource(id = R.string.auth_pin_hint),
                     fontFamily = FontFamily.SansSerif,
                     fontSize = 13.sp,
-                    color = GlassColors.TextSecondary,
+                    color = Palette.TextSecondary,
                     textAlign = TextAlign.Center
                 )
 
                 Spacer(modifier = Modifier.height(30.dp))
 
-                PinDots(filled = pin.length, shakeTrigger = shakeTrigger)
+                PinDots(filled = pin.length, shakeTrigger = shakeTrigger, error = errorRes != null)
 
                 val currentError = errorRes
                 if (currentError != null) {
@@ -237,12 +237,6 @@ fun ChangePassword(state: ChangeAppPasswordState) {
                         if (pin.length < PIN_LENGTH) {
                             errorRes = null
                             pin += digit
-                        }
-                    },
-                    onBackspace = {
-                        if (pin.isNotEmpty()) {
-                            errorRes = null
-                            pin = pin.dropLast(1)
                         }
                     }
                 )

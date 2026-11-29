@@ -17,14 +17,23 @@ data class PasswordConfig(
     val password: String
 ) {
     companion object {
+        /**
+         * 生成密码的默认规则（2.5.0 起）：
+         * 12 位，大写 + 小写 + 数字，不含符号与空格。
+         *
+         * 原来的默认是 10 位且勾了符号和空格，生成出来的密码在手机上很难手动输入；
+         * 长度设置项已从设置页下线，默认值成为唯一入口。
+         */
+        const val DEFAULT_GENERATED_LENGTH = 12
+
         val Initial = PasswordConfig(
-            length = DEFAULT_PASSWORD_LENGTH,
+            length = DEFAULT_GENERATED_LENGTH.toFloat(),
             includeUppercaseLetters = true,
             includeLowercaseLetters = true,
-            includeSymbols = true,
+            includeSymbols = false,
             listOfSymbols = PasswordGenerator.totalSymbol,
             includeNumbers = true,
-            includeBlankSpaces = true,
+            includeBlankSpaces = false,
             password = ""
         )
     }

@@ -21,10 +21,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.unit.dp
-import com.yogeshpaliyal.keypass.ui.style.IcostColors
 import com.yogeshpaliyal.keypass.ui.style.IcostSearchField
 import com.yogeshpaliyal.keypass.ui.home.SortingField
 import com.yogeshpaliyal.keypass.ui.home.SortingOrder
+import com.yogeshpaliyal.keypass.ui.style.Palette
 
 @Composable
 fun SearchBar(
@@ -53,7 +53,7 @@ fun SearchBar(
                     imageVector = Icons.Rounded.Close,
                     contentDescription = "清空关键词",
                     modifier = Modifier.size(18.dp),
-                    tint = IcostColors.TextSecondary
+                    tint = Palette.TextSecondary
                 )
             }
         }
@@ -66,7 +66,7 @@ fun SearchBar(
                 imageVector = Icons.Rounded.Sort,
                 contentDescription = "排序",
                 modifier = Modifier.size(18.dp),
-                tint = IcostColors.TextSecondary
+                tint = Palette.TextSecondary
             )
         }
 

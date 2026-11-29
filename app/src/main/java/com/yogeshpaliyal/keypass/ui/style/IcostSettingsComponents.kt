@@ -34,14 +34,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-object IcostSettingsColors {
-    val IconBlue = Color(0xFF3478F6)
-    val IconGreen = Color(0xFF34C759)
-    val IconOrange = Color(0xFFFF9500)
-    val IconRed = Color(0xFFEB4D3D)
-    val IconPurple = Color(0xFFAF52DE)
-    val BadgeOrange = Color(0xFFFF9500)
-}
 
 @Composable
 fun IcostSettingsCapsule(
@@ -58,8 +50,8 @@ fun IcostSettingsCapsule(
         modifier = modifier
             .fillMaxWidth()
             .clickable(enabled = onClick != null, onClick = { onClick?.invoke() }),
-        shape = IcostShapes.Capsule,
-        color = IcostColors.CardContainer,
+        shape = Shapes.Capsule,
+        color = Palette.CardContainer,
         tonalElevation = 1.dp,
         shadowElevation = 1.dp
     ) {
@@ -99,7 +91,7 @@ fun IcostSettingsCapsule(
                         fontFamily = FontFamily.SansSerif,
                         fontWeight = FontWeight.Medium,
                         fontSize = 17.sp,
-                        color = IcostColors.TextPrimary
+                        color = Palette.TextPrimary
                     )
                 )
                 if (!summary.isNullOrEmpty()) {
@@ -109,7 +101,7 @@ fun IcostSettingsCapsule(
                             fontFamily = FontFamily.SansSerif,
                             fontWeight = FontWeight.Normal,
                             fontSize = 14.sp,
-                            color = IcostColors.TextSecondary
+                            color = Palette.TextSecondary
                         )
                     )
                 }
@@ -128,7 +120,7 @@ fun IcostChevron() {
             fontFamily = FontFamily.SansSerif,
             fontWeight = FontWeight.Medium,
             fontSize = 20.sp,
-            color = IcostColors.TextSecondary
+            color = Palette.TextSecondary
         )
     )
 }
@@ -137,7 +129,7 @@ fun IcostChevron() {
 fun IcostProBadge() {
     Box(
         modifier = Modifier
-            .background(color = IcostSettingsColors.BadgeOrange, shape = RoundedCornerShape(50))
+            .background(color = Palette.BadgeOrange, shape = RoundedCornerShape(50))
             .padding(horizontal = 8.dp, vertical = 2.dp)
     ) {
         Text(
@@ -161,7 +153,7 @@ fun IcostSwitch(
         checked = checked,
         onCheckedChange = onCheckedChange,
         colors = SwitchDefaults.colors(
-            checkedTrackColor = IcostSettingsColors.IconGreen,
+            checkedTrackColor = Palette.IconGreen,
             uncheckedTrackColor = Color(0xFFE9E9EA),
             checkedThumbColor = Color.White,
             uncheckedThumbColor = Color.White

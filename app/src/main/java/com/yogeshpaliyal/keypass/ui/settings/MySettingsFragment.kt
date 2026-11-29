@@ -4,10 +4,12 @@ import android.content.Intent
 import android.content.Context
 import android.os.Build
 import android.provider.Settings
+import androidx.compose.foundation.background
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG
 import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,7 +18,6 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Info
@@ -39,6 +40,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
@@ -61,10 +63,8 @@ import com.yogeshpaliyal.keypass.MyApplication
 import com.yogeshpaliyal.keypass.R
 import com.yogeshpaliyal.keypass.ui.generate.ui.components.DEFAULT_PASSWORD_LENGTH
 import com.yogeshpaliyal.keypass.ui.nav.LocalUserSettings
-import com.yogeshpaliyal.keypass.ui.style.IcostColors
 import com.yogeshpaliyal.keypass.ui.style.IcostSearchField
 import com.yogeshpaliyal.keypass.ui.style.IcostSettingsCapsule
-import com.yogeshpaliyal.keypass.ui.style.IcostSettingsColors
 import com.yogeshpaliyal.keypass.ui.style.IcostChevron
 import com.yogeshpaliyal.keypass.ui.style.IcostSwitch
 import com.yogeshpaliyal.keypass.ui.redux.actions.Action
@@ -83,6 +83,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import org.reduxkotlin.compose.rememberTypedDispatcher
+import com.yogeshpaliyal.keypass.ui.style.Palette
 
 /**
  * Represents a setting category with its preferences
@@ -147,6 +148,8 @@ fun MySettingCompose() {
     canAuthenticate = biometricManager.canAuthenticate(BIOMETRIC_STRONG)
   }
 
+  // 背景图选择已随壁纸功能下线移除
+
   LaunchedEffect(key1 = canAuthenticate, isBiometricEnable) {
     biometricSubtitle = when (canAuthenticate) {
       BiometricManager.BIOMETRIC_SUCCESS ->
@@ -193,18 +196,7 @@ fun MySettingCompose() {
         iconRes = Icons.Outlined.Info,
         onClick = { dispatchAction(NavigationAction(ChangeAppHintState)) }
       ),
-      SettingsPreference(
-        type = PreferenceType.NORMAL,
-        titleRes = R.string.change_password_length,
-        summaryStr = "${context.getString(R.string.default_password_length)}: ${savedPasswordLength.toInt()}",
-        onClick = { dispatchAction(NavigationAction(ChangeDefaultPasswordLengthState())) }
-      ),
-      SettingsPreference(
-        type = PreferenceType.NORMAL,
-        titleRes = R.string.validate_keyphrase,
-        summaryRes = R.string.validate_keyphrase,
-        onClick = { dispatchAction(UpdateDialogAction(ValidateKeyPhrase)) }
-      ),
+      // 「更改密码长度」「密钥短语检查」两项已按需求下线（路由与页面保留，设置里不再露出）
       SettingsPreference(
         type = PreferenceType.AUTO_FILL,
         titleRes = R.string.autofill_service,
@@ -298,7 +290,7 @@ fun MySettingCompose() {
         fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.Medium,
         fontSize = 13.sp,
-        color = IcostColors.TextSecondary
+        color = Palette.TextSecondary
       )
     )
   }
@@ -318,15 +310,15 @@ fun MySettingCompose() {
       }
     val tint = when {
       preference.type == PreferenceType.BIOMETRIC ||
-        preference.type == PreferenceType.AUTO_DISABLE_BIOMETRIC -> IcostSettingsColors.IconGreen
-      preference.type == PreferenceType.AUTO_LOCK -> IcostSettingsColors.IconOrange
-      preference.type == PreferenceType.AUTO_FILL -> IcostSettingsColors.IconBlue
-      preference.type == PreferenceType.AUTO_UPDATE -> IcostSettingsColors.IconGreen
+        preference.type == PreferenceType.AUTO_DISABLE_BIOMETRIC -> Palette.IconGreen
+      preference.type == PreferenceType.AUTO_LOCK -> Palette.IconOrange
+      preference.type == PreferenceType.AUTO_FILL -> Palette.IconBlue
+      preference.type == PreferenceType.AUTO_UPDATE -> Palette.IconGreen
       preference.titleRes == R.string.change_app_password ||
-        preference.titleRes == R.string.app_password_hint -> IcostSettingsColors.IconPurple
-      preference.titleRes == R.string.change_password_length -> IcostSettingsColors.IconOrange
-      preference.titleRes == R.string.validate_keyphrase -> IcostSettingsColors.IconGreen
-      else -> IcostSettingsColors.IconBlue
+        preference.titleRes == R.string.app_password_hint -> Palette.IconPurple
+      preference.titleRes == R.string.change_password_length -> Palette.IconOrange
+      preference.titleRes == R.string.validate_keyphrase -> Palette.IconGreen
+      else -> Palette.IconBlue
     }
 
     when (preference.type) {
@@ -491,11 +483,15 @@ fun MySettingCompose() {
     }
   }
 
+  Box(
+    modifier = Modifier
+      .fillMaxSize()
+      .background(Palette.PageBackground)
+  ) {
   Column(
     modifier = Modifier
       .fillMaxSize()
       .windowInsetsPadding(WindowInsets.statusBars)
-      .background(IcostColors.PageBackground)
       .verticalScroll(rememberScrollState())
   ) {
     // Search bar
@@ -546,6 +542,7 @@ fun MySettingCompose() {
         modifier = Modifier.fillMaxWidth().padding(16.dp)
       )
     }
+  }
   }
 }
 

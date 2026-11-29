@@ -159,8 +159,12 @@
 
     <string name="detail_section_links">Links</string>
     <string name="detail_link_unlinked">Not linked</string>
+    <string name="detail_link_bound">Linked to %1$s</string>
+    <string name="detail_link_unbind">Unlink</string>
+    <string name="detail_link_tap_to_bind">Tap one to bind this account to its group</string>
     <string name="detail_link_hint">Accounts added from Interconnect will appear here.</string>
     <string name="detail_link_only_self">No other accounts under this platform yet.</string>
+    <string name="detail_link_empty_all">No other accounts added in Interconnect yet.</string>
     <string name="detail_compact_title">%1$s account</string>
     <string name="detail_compact_subtitle">Only account and password. Saved under %1$s.</string>
     <string name="detail_compact_account">Account</string>
@@ -200,6 +204,31 @@
     <string name="auto_update_checked">Last checked: %1$s</string>
     <string name="auto_update_never">Never checked</string>
     <string name="auto_update_up_to_date">Already on the latest version</string>
+    <string name="interconnect_hint">Tap an icon on the left\nto open its accounts</string>
+    <string name="biometric_lockout_fallback">Fingerprint is temporarily locked, use your PIN</string>
+    <string name="interconnect_group_custom">My sites</string>
+    <string name="interconnect_add_site">Add site</string>
+    <string name="site_empty_hint">No accounts bound to this site yet</string>
+    <string name="site_bind_account">Bind an account</string>
+    <string name="site_editor_title_new">New site</string>
+    <string name="site_editor_title_edit">Edit site</string>
+    <string name="site_name">Site name</string>
+    <string name="site_domain">URL (optional)</string>
+    <string name="site_save">Save</string>
+    <string name="site_cancel">Cancel</string>
+    <string name="site_rename">Rename</string>
+    <string name="site_delete">Delete site</string>
+    <string name="site_delete_title">Delete this site?</string>
+    <string name="site_delete_message">Accounts under \"%1$s\" (%2$d) will NOT be deleted. They are only unbound and return to the Home list.</string>
+    <string name="site_delete_message_empty">\"%1$s\" has no accounts bound. This cannot be undone.</string>
+    <string name="site_delete_confirm">Unbind &amp; delete</string>
+    <string name="site_bind_title">Bind accounts to \"%1$s\"</string>
+    <string name="site_bind_subtitle">Only accounts already added in Interconnect can be picked</string>
+    <string name="site_bind_empty">No accounts in Interconnect yet. Add one there first, then come back.</string>
+    <string name="site_bind_confirm">Bind (%1$d)</string>
+    <string name="site_rebind_title">Move these accounts?</string>
+    <string name="site_rebind_message">%1$d accounts will be moved into \"%2$s\" and removed from their current place:</string>
+    <string name="site_rebind_item">%1$s (%2$s)</string>
+    <string name="site_rebind_unbound">Unassigned</string>
+    <string name="site_rebind_confirm">Move</string>
 </resources>
-
-

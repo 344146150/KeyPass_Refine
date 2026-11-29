@@ -28,7 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.google.accompanist.themeadapter.material3.Mdc3Theme
+import com.yogeshpaliyal.keypass.ui.style.KeyPassTheme
 import com.yogeshpaliyal.common.data.PasswordConfig
 import com.yogeshpaliyal.common.utils.PasswordGenerator
 import com.yogeshpaliyal.keypass.ui.generate.ui.components.CheckboxWithLabel
@@ -263,7 +263,7 @@ private fun BlankSpaceInput(
 private fun GeneratePasswordContentPreview() {
     val viewState = PasswordConfig.Initial
 
-    Mdc3Theme {
+    KeyPassTheme {
         GeneratePasswordContent(
             viewState = viewState,
             onGeneratePasswordClick = {},

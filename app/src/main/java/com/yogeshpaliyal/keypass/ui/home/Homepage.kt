@@ -2,6 +2,7 @@ package com.yogeshpaliyal.keypass.ui.home
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -31,10 +32,11 @@ import com.yogeshpaliyal.keypass.ui.redux.actions.UpdateDialogAction
 import com.yogeshpaliyal.keypass.ui.redux.actions.UpdateViewModalAction
 import com.yogeshpaliyal.keypass.ui.redux.states.HomeState
 import com.yogeshpaliyal.keypass.ui.redux.states.ValidateKeyPhrase
+import androidx.compose.ui.graphics.Color
 import com.yogeshpaliyal.keypass.ui.style.GlassChip
-import com.yogeshpaliyal.keypass.ui.style.IcostColors
 import org.reduxkotlin.compose.rememberTypedDispatcher
 import java.util.concurrent.TimeUnit
+import com.yogeshpaliyal.keypass.ui.style.Palette
 
 /*
 * @author Yogesh Paliyal
@@ -67,24 +69,16 @@ fun Homepage(
         dispatchAction(UpdateViewModalAction(mViewModel))
     }
 
-    LaunchedEffect(Unit, {
-        if (userSettings.backupKey == null) {
-            return@LaunchedEffect
-        }
-        val currentTime = System.currentTimeMillis()
-        val lastPasswordLoginTime = userSettings.lastKeyPhraseEnterTime ?: -1
-        val diff = currentTime - lastPasswordLoginTime
-        val diffInDays = TimeUnit.MILLISECONDS.toDays(diff)
-        if (diffInDays >= 7) {
-            // Show the modal
-            dispatchAction(UpdateDialogAction(dialogState = ValidateKeyPhrase))
-        }
-    })
+    // 密钥短语检查已按需求下线：不再周期性弹出校验弹窗
 
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Palette.PageBackground)
+    ) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(IcostColors.PageBackground)
             .windowInsetsPadding(WindowInsets.statusBars)
     ) {
         SearchBar(keyword, {
@@ -120,5 +114,6 @@ fun Homepage(
         }
 
         AccountsList(listOfAccountsLiveData)
+    }
     }
 }

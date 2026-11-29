@@ -36,134 +36,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-object IcostColors {
-    val PageBackground = Color(0xFFF7F7F7)
-    val CardContainer = Color(0xFFFFFFFF)
-    val SearchFieldBackground = Color(0xFFF1F1F3)
-    val TextPrimary = Color(0xFF111111)
-    val TextSecondary = Color(0xFF777777)
-    val FabIcon = Color(0xFF000000)
-    val Income = Color(0xFF34C759)
-    val Expense = Color(0xFFEB4D3D)
-}
-
-object IcostShapes {
-    val SearchField = RoundedCornerShape(12.dp)
-    val SummaryCard = RoundedCornerShape(16.dp)
-    val GroupCard = RoundedCornerShape(16.dp)
-    val ListItem = RoundedCornerShape(16.dp)
-    val Dock = RoundedCornerShape(50)
-    val Capsule = RoundedCornerShape(50)
-}
-
-object IcostTypography {
-    val PageTitle = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Bold,
-        fontSize = 28.sp,
-        color = IcostColors.TextPrimary
-    )
-
-    val LargeAmount = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Bold,
-        fontSize = 36.sp,
-        color = IcostColors.TextPrimary
-    )
-
-    val BillName = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Medium,
-        fontSize = 18.sp,
-        color = IcostColors.TextPrimary
-    )
-
-    val SecondaryText = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Normal,
-        fontSize = 16.sp,
-        color = IcostColors.TextSecondary
-    )
-
-    val BottomTabText = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Normal,
-        fontSize = 12.sp,
-        color = IcostColors.TextSecondary
-    )
-
-    val SearchInput = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Normal,
-        fontSize = 16.sp,
-        color = IcostColors.TextPrimary
-    )
-
-    val SearchPlaceholder = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Normal,
-        fontSize = 16.sp,
-        color = IcostColors.TextSecondary
-    )
-}
-
-@Composable
-fun IcostCard(
-    modifier: Modifier = Modifier,
-    shape: Shape = IcostShapes.GroupCard,
-    onClick: (() -> Unit)? = null,
-    content: @Composable ColumnScope.() -> Unit
-) {
-    val colors = CardDefaults.cardColors(
-        containerColor = IcostColors.CardContainer,
-        contentColor = IcostColors.TextPrimary
-    )
-    val elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-
-    if (onClick != null) {
-        Card(
-            modifier = modifier,
-            shape = shape,
-            colors = colors,
-            elevation = elevation,
-            onClick = onClick,
-            content = content
-        )
-    } else {
-        Card(
-            modifier = modifier,
-            shape = shape,
-            colors = colors,
-            elevation = elevation,
-            content = content
-        )
-    }
-}
-
-@Composable
-fun IcostFab(
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-    icon: ImageVector = Icons.Rounded.Add,
-    contentDescription: String? = "添加"
-) {
-    Box(
-        modifier = modifier
-            .size(48.dp)
-            .shadow(elevation = 1.dp, shape = CircleShape)
-            .clip(CircleShape)
-            .background(IcostColors.CardContainer)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            modifier = Modifier.size(24.dp),
-            tint = IcostColors.FabIcon
-        )
-    }
-}
 
 @Composable
 fun IcostSearchField(
@@ -178,14 +50,14 @@ fun IcostSearchField(
         value = value,
         onValueChange = onValueChange,
         singleLine = true,
-        textStyle = IcostTypography.SearchInput,
-        cursorBrush = SolidColor(IcostColors.TextPrimary),
+        textStyle = Type.SearchInput,
+        cursorBrush = SolidColor(Palette.TextPrimary),
         decorationBox = { innerTextField ->
             Row(
                 modifier = Modifier
                     .fillMaxSize()
-                    .clip(IcostShapes.SearchField)
-                    .background(IcostColors.SearchFieldBackground)
+                    .clip(Shapes.SearchField)
+                    .background(Palette.SearchFieldBackground)
                     .padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -193,7 +65,7 @@ fun IcostSearchField(
                     imageVector = Icons.Filled.Search,
                     contentDescription = null,
                     modifier = Modifier.size(20.dp),
-                    tint = IcostColors.TextSecondary
+                    tint = Palette.TextSecondary
                 )
 
                 Spacer(modifier = Modifier.width(8.dp))
@@ -202,7 +74,7 @@ fun IcostSearchField(
                     if (value.isEmpty()) {
                         Text(
                             text = placeholder,
-                            style = IcostTypography.SearchPlaceholder
+                            style = Type.SearchPlaceholder
                         )
                     }
                     innerTextField()

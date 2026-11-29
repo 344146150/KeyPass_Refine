@@ -21,8 +21,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yogeshpaliyal.keypass.R
 import com.yogeshpaliyal.keypass.ui.generate.GeneratePasswordViewModel
 import com.yogeshpaliyal.keypass.ui.generate.ui.utils.copyTextToClipboard
-import com.yogeshpaliyal.keypass.ui.style.IcostColors
-import com.yogeshpaliyal.keypass.ui.style.IcostTypography
+import com.yogeshpaliyal.keypass.ui.style.Palette
+import com.yogeshpaliyal.keypass.ui.style.Type
 
 @Composable
 fun GeneratePasswordScreen(
@@ -40,11 +40,11 @@ fun GeneratePasswordScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(IcostColors.PageBackground)
+            .background(Palette.PageBackground)
     ) {
         Text(
             text = stringResource(id = R.string.generate_password),
-            style = IcostTypography.PageTitle,
+            style = Type.PageTitle,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 4.dp)

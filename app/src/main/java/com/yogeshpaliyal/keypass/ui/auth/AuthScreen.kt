@@ -27,6 +27,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -42,6 +43,8 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.yogeshpaliyal.common.utils.setKeyPassPassword
 import com.yogeshpaliyal.keypass.R
 import com.yogeshpaliyal.keypass.ui.auth.components.BiometricPrompt
@@ -50,12 +53,12 @@ import com.yogeshpaliyal.keypass.ui.redux.actions.NavigationAction
 import com.yogeshpaliyal.keypass.ui.redux.states.AuthState
 import com.yogeshpaliyal.keypass.ui.redux.states.HomeState
 import com.yogeshpaliyal.keypass.ui.style.GlassBackdrop
-import com.yogeshpaliyal.keypass.ui.style.GlassColors
 import com.yogeshpaliyal.keypass.ui.style.GlassTextField
 import com.yogeshpaliyal.keypass.ui.style.PIN_LENGTH
 import com.yogeshpaliyal.keypass.ui.style.PinDots
 import com.yogeshpaliyal.keypass.ui.style.PinKeypad
 import org.reduxkotlin.compose.rememberDispatcher
+import com.yogeshpaliyal.keypass.ui.style.Palette
 
 /** 合法锁密码：固定 6 位数字 */
 private val PIN_PATTERN = Regex("^\\d{$PIN_LENGTH}$")
@@ -79,7 +82,7 @@ fun AuthScreen(state: AuthState) {
 
     val storedPassword = userSettings.keyPassPassword
     // 旧版本允许任意长度字符串，这类密码没法在数字键盘上敲，只能走一次迁移
-    val isLegacyPassword = storedPassword != null && !PIN_PATTERN.matches(storedPassword)
+    val isLegacyPassword = !storedPassword.isNullOrBlank() && !PIN_PATTERN.matches(storedPassword)
     val isMigrating = isLegacyPassword && state is AuthState.CreatePassword
 
     var pin by rememberSaveable(state) { mutableStateOf("") }
@@ -88,18 +91,35 @@ fun AuthScreen(state: AuthState) {
     var shakeTrigger by rememberSaveable { mutableIntStateOf(0) }
     var biometricFailCount by rememberSaveable { mutableIntStateOf(0) }
     var showBiometric by rememberSaveable { mutableStateOf(false) }
+    // 用户主动点了「取消」之后就不再自动弹，直到他再点一次指纹按钮
+    var biometricSuppressed by rememberSaveable { mutableStateOf(false) }
+    // 首次判定完成前先不画键盘，避免"登录"闪一下又被换成"创建密码"
+    var decidable by remember { mutableStateOf(false) }
 
     BackHandler(state is AuthState.ConfirmPassword) {
         dispatchAction(NavigationAction(AuthState.CreatePassword, true))
     }
 
-    // 首次进入按是否已有密码决定落在哪个状态
-    LaunchedEffect(storedPassword) {
-        if (storedPassword == null) {
-            dispatchAction(NavigationAction(AuthState.CreatePassword, true))
-        } else if (state !is AuthState.CreatePassword && state !is AuthState.ConfirmPassword) {
-            dispatchAction(NavigationAction(AuthState.Login, true))
+    /**
+     * 首次判定：进到这一屏时确定是"设密码"还是"解锁"，只做一次。
+     *
+     * 不能用 LaunchedEffect(storedPassword) 来判：刚建完密码时它从 null 变成值，
+     * 那个回调会把已经进主页的人再踢回登录页，而且用户敲到一半的密码会被清掉。
+     * 所以这里只看"当前落在哪个状态"和"到底有没有密码"这两件事对不对得上。
+     */
+    LaunchedEffect(Unit) {
+        when {
+            // 没有密码（含空串），却落在解锁态 → 切到设置密码
+            storedPassword.isNullOrBlank() && state is AuthState.Login ->
+                dispatchAction(NavigationAction(AuthState.CreatePassword, true))
+
+            // 已经有密码，却落在设置态（旧密码迁移路径除外） → 切回解锁
+            !storedPassword.isNullOrBlank() &&
+                state is AuthState.CreatePassword &&
+                !isMigrating ->
+                dispatchAction(NavigationAction(AuthState.Login, true))
         }
+        decidable = true
     }
 
     // 开启指纹后，登录态一进来就弹，不用用户自己点
@@ -107,6 +127,21 @@ fun AuthScreen(state: AuthState) {
         if (state is AuthState.Login &&
             !isLegacyPassword &&
             userSettings.isBiometricEnable &&
+            !biometricSuppressed &&
+            biometricFailCount < BIOMETRIC_FAIL_LIMIT
+        ) {
+            showBiometric = true
+        }
+    }
+
+    // 系统把弹窗撤销后（切后台、锁屏、来电），人回到前台时补弹一次。
+    // 只由 ON_RESUME 触发，同一段前台的重复取消不会造成连环弹窗。
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        if (state is AuthState.Login &&
+            !isLegacyPassword &&
+            userSettings.isBiometricEnable &&
+            !biometricSuppressed &&
+            pin.isEmpty() &&
             biometricFailCount < BIOMETRIC_FAIL_LIMIT
         ) {
             showBiometric = true
@@ -146,7 +181,17 @@ fun AuthScreen(state: AuthState) {
         }
     }
 
+    if (!decidable) {
+        // 首次判定还没落地：先只铺底，不画标题和键盘，
+        // 否则会先闪一屏"登录"，用户照着敲完 6 位才发现状态被换掉了
+        Box(modifier = Modifier.fillMaxSize()) {
+            GlassBackdrop()
+        }
+        return
+    }
+
     Box(modifier = Modifier.fillMaxSize()) {
+        // 渐变底作为唯一背景层
         GlassBackdrop()
 
         Column(
@@ -168,7 +213,7 @@ fun AuthScreen(state: AuthState) {
                     fontFamily = FontFamily.SansSerif,
                     fontWeight = FontWeight.Bold,
                     fontSize = 26.sp,
-                    color = GlassColors.TextPrimary,
+                    color = Palette.TextPrimary,
                     textAlign = TextAlign.Center
                 )
 
@@ -186,7 +231,7 @@ fun AuthScreen(state: AuthState) {
                         text = subtitle,
                         fontFamily = FontFamily.SansSerif,
                         fontSize = 13.sp,
-                        color = GlassColors.TextSecondary,
+                        color = Palette.TextSecondary,
                         textAlign = TextAlign.Center
                     )
                 }
@@ -222,13 +267,14 @@ fun AuthScreen(state: AuthState) {
                     ) {
                         Text(
                             text = stringResource(id = R.string.str_continue),
-                            color = GlassColors.TextPrimary
+                            color = Palette.TextPrimary
                         )
                     }
                 } else {
                     PinDots(
                         filled = pin.length,
-                        shakeTrigger = shakeTrigger
+                        shakeTrigger = shakeTrigger,
+                        error = errorRes != null
                     )
                 }
 
@@ -256,12 +302,6 @@ fun AuthScreen(state: AuthState) {
                                 errorRes = null
                                 pin += digit
                             }
-                        },
-                        onBackspace = {
-                            if (pin.isNotEmpty()) {
-                                errorRes = null
-                                pin = pin.dropLast(1)
-                            }
                         }
                     )
                 }
@@ -282,24 +322,27 @@ fun AuthScreen(state: AuthState) {
                     userSettings.isBiometricEnable &&
                     biometricFailCount < BIOMETRIC_FAIL_LIMIT
                 ) {
-                    TextButton(onClick = { showBiometric = true }) {
+                    TextButton(onClick = {
+                        biometricSuppressed = false
+                        showBiometric = true
+                    }) {
                         Icon(
                             imageVector = Icons.Rounded.Fingerprint,
                             contentDescription = null,
-                            tint = GlassColors.TextSecondary,
+                            tint = Palette.TextSecondary,
                             modifier = Modifier.size(20.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = stringResource(id = R.string.unlock_with_biometric),
-                            color = GlassColors.TextSecondary,
+                            color = Palette.TextSecondary,
                             fontSize = 14.sp
                         )
                     }
                 } else if (biometricFailCount >= BIOMETRIC_FAIL_LIMIT && state is AuthState.Login) {
                     Text(
                         text = stringResource(id = R.string.auth_biometric_locked),
-                        color = GlassColors.TextTertiary,
+                        color = Palette.TextTertiary,
                         fontSize = 12.sp
                     )
                 }
@@ -318,7 +361,7 @@ fun AuthScreen(state: AuthState) {
             ) {
                 Text(
                     text = stringResource(id = R.string.back),
-                    color = GlassColors.TextSecondary,
+                    color = Palette.TextSecondary,
                     fontSize = 14.sp
                 )
             }
@@ -329,6 +372,10 @@ fun AuthScreen(state: AuthState) {
             failLimit = BIOMETRIC_FAIL_LIMIT,
             onFailLimitReached = {
                 biometricFailCount = BIOMETRIC_FAIL_LIMIT
+                showBiometric = false
+            },
+            onCanceledByUser = {
+                biometricSuppressed = true
                 showBiometric = false
             },
             onDismiss = { showBiometric = false }
